@@ -60,7 +60,9 @@ test('name variants, invisible characters and repeated entries', () => {
   const {names,repeats} = roster("Ａnne－Marie\nANNE MArie\nA\u200BnneMarie\nJo O’Neil\njo o'neil\nZoë\nZoe\u0308\n李明");
   assert.deepEqual(names, ['Anne-Marie','Jo O’Neil','Zoë','李明']);
   assert.equal(repeats.length, 4);
-  assert.throws(()=>roster('Alice🎁'));
+  assert.deepEqual(roster('• Alice, 🎁\nAlice!\nSmith, Jo\nAnne-Marie (J.)\nO’Neil;'), {
+    names: ['Alice','Anne-Marie J.','O’Neil','Smith Jo'], repeats: ['Alice']
+  });
   assert.throws(()=>roster('---'));
 });
 

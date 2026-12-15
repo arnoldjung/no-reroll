@@ -23,7 +23,7 @@ export function sourceId(raw) {
 }
 
 function groupPostId(url) {
-  const error = new Error('Use a Facebook group permalink with a single numeric post ID.');
+  const error = new Error('Open the Facebook post by clicking its date or time, then copy the address from your browser.');
   const match = url.pathname.match(/^\/groups\/[\w.-]+(?:\/(?:posts|permalink)\/(\d+))?\/?$/i);
   if (!match) throw error;
   const ids = [...new Set([match[1], ...url.searchParams.getAll('multi_permalinks')].filter(Boolean))];
@@ -38,10 +38,11 @@ export function roster(raw) {
   const unique = new Map(), repeats = [];
   for (const line of raw.split(/\r\n?|\n/)) {
     const name = line.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu,'')
+      .replace(/(?![.'\u2018\u2019\p{Pd}])[\p{P}\p{S}\u20e3]/gu,'')
       .replace(/\s+/gu,' ').trim().normalize('NFC');
     if (!name) continue;
     if (name.length > 80 || !/^[\p{L}\p{M}\p{Nd} .'\u2018\u2019\u02bc\p{Pd}]+$/u.test(name)
-        || !/\p{L}/u.test(name)) throw Error('Use a name per line, up to 80 characters. Remove bullets, emojis and extra symbols.');
+        || !/\p{L}/u.test(name)) throw Error('Use one name per line with at least one letter and up to 80 characters.');
     const id = key(name);
     if (unique.has(id)) repeats.push(name);
     else unique.set(id, name);

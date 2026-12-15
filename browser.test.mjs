@@ -26,6 +26,15 @@ try {
   page.on('pageerror',console.error);
   await page.clock.setFixedTime(new Date(start + 299999));
   await page.goto(root);
+  const paste = async text => {
+    await page.focus('#names');
+    await page.evaluate(value=>navigator.clipboard.writeText(value),text);
+    await page.keyboard.press('Control+v');
+  };
+  await paste('Jane\nSam');
+  await page.waitForFunction(()=>document.querySelector('#names').value === 'Jane\nSam');
+  assert.equal(await page.textContent('#count'),'2 people');
+  assert.equal(requests,0);
   await page.fill('#url','https://m.facebook.com/groups/23/posts/456/?ref=1');
   const entries = Array.from({length:100},(_,i)=>'Participant '+String(i).padStart(2,'0'));
   await page.fill('#names',entries.join('\n'));
@@ -36,7 +45,7 @@ try {
   await page.fill('#names',entries.slice(0,80).join('\n'));
   assert.match(await page.textContent('#lengthHint'), /Close to/);
   assert.ok(await page.isEnabled('button.primary'));
-  await page.fill('#names',"Zoë\nJo O'Neil\nJO ONEIL\n李明\nMaya\nChris");
+  await page.fill('#names',"Zoë,\nJo O'Neil!\nJO ONEIL\n李明\nMaya 🎁\n• Chris");
   assert.equal(await page.textContent('#count'),'5 people');
   const count = await page.textContent('#characters');
   assert.equal(await page.textContent('#lengthHint'),'');
@@ -63,8 +72,19 @@ try {
   await mobile.click('#entries summary');
   assert.deepEqual(await mobile.locator('#roster li').allTextContents(),['Chris',"Jo O'Neil",'Maya','Zoë','李明']);
   assert.ok(await mobile.isHidden('#scores'));
-  await mobile.click('#technical summary');
+  await mobile.click('#technical > summary');
   assert.ok(await mobile.isVisible('#proof'));
+  assert.ok(await mobile.isHidden('#scores'));
+  await mobile.click('#math summary');
+  assert.ok(await mobile.isVisible('#scores'));
+  assert.equal(await mobile.getAttribute('#math a','href'),'https://en.wikipedia.org/wiki/SHA-2');
+  assert.ok(await mobile.isHidden('#beforeNote'));
+  assert.ok(await mobile.isVisible('#receiptNote'));
+  await mobile.click('#help');
+  await mobile.click('#guide details:nth-of-type(2) summary');
+  assert.ok(await mobile.isVisible('#guide details[open] p'));
+  assert.ok(await mobile.evaluate(()=>document.querySelector('#guide').scrollWidth <= 360));
+  await mobile.keyboard.press('Escape');
   assert.equal(await mobile.textContent('#scores'),result);
   assert.ok(await mobile.isHidden('#form'));
   assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=360));

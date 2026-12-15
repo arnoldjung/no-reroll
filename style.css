@@ -14,7 +14,7 @@ h1,h2{font-family:Georgia,serif;margin:0;line-height:1.12;letter-spacing:-.045em
 h1{font-size:clamp(40px,6vw,66px);text-align:center}
 em{color:var(--green);position:relative}
 em:after{content:"";position:absolute;left:0;bottom:-6px;width:100%;height:8px;border-top:5px solid #f5a057;transform:rotate(-3deg);border-radius:50%}
-.intro{text-align:center;color:var(--soft);margin:18px 0 36px;font-size:17px}
+.intro{text-align:center;color:var(--soft);margin:18px auto 36px;font-size:17px;max-width:620px;text-wrap:balance}
 .layout{display:grid;grid-template-columns:1.18fr 1fr;gap:24px;align-items:start}
 #form,.ticket,dialog{border-radius:20px;border:1px solid var(--line);background:white;padding:30px;box-shadow:0 4px 0 #173d3508;min-width:0}
 label{font-weight:700;font-size:15px}
@@ -45,7 +45,17 @@ main:has(#form[hidden])> :is(h1,.intro){display:none}
 main:has(#form[hidden]){margin:24px auto}
 #entries,#technical{margin:0;border-bottom:1px solid #b3d2bf;padding:13px 0}
 #entries{margin-top:16px;border-top:1px solid #b3d2bf}
-#technical summary{color:var(--soft);font-weight:500}
+#technical p{max-width:none}
+#technical a{color:var(--green);text-underline-offset:3px}
+#math{margin-top:12px;background:#ffffff85;padding:12px;border-radius:10px}
+#math ol{margin-bottom:0}
+#result[hidden] ~ #receiptNote,#result:not([hidden]) ~ #beforeNote{display:none}
+#guide details{border-top:1px solid var(--line);padding:12px 0;margin:0;font-size:15px}
+#guide details p{margin:8px 0;color:var(--soft)}
+#guide li+li{margin-top:8px}
+#guide button{width:36px;height:36px}
+#guide h2{margin:0}
+#guide ol{padding-left:20px}
 #roster{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap}
 #roster li{background:#ffffffa8;border-radius:6px;padding:4px 10px;max-width:100%}
 #winner{font-size:38px}
@@ -84,6 +94,6 @@ dialog::backdrop{background:#14392d66}
 #lengthHint:empty{display:none}
 .primary:disabled{background:#657b74;cursor:not-allowed}
 #loading{padding:44px 22px}
-.legacy .foot{display:none}
+.legacy .foot,.legacy .windowInputs{display:none}
 .tip{margin-top:8px;color:var(--green)}
 .tip p{color:var(--soft);margin:8px 0}

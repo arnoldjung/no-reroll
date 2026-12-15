@@ -10,7 +10,7 @@ let retryTimer;
 const formatTime = start => new Date(start).toLocaleString(undefined, {
   month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
 });
-el('help').onclick = () => document.querySelector('dialog').showModal();
+el('help').onclick = () => el('guide').showModal();
 
 function reset() {
   revision++;
@@ -20,7 +20,7 @@ function reset() {
   el('empty').hidden = false;
   el('state').textContent = 'PENDING';
   el('error').textContent = '';
-  el('copy').textContent = 'Copy link to share this result';
+  el('copy').textContent = 'Copy result link';
   el('manual').hidden = true;
 }
 
@@ -34,7 +34,7 @@ function checkLength(token) {
   el('characters').textContent = (size ? format(size) + ' / ' : 'Max. ') + format(linkLimit) + ' characters';
   el('length').classList.toggle('warning', near);
   el('lengthHint').textContent = over
-    ? 'Result link too long. Use a shorter link or distinct initials for last names.'
+    ? 'The result link is too long. Try a shorter post link or use last initials.'
     : near ? 'Close to the limit. Some apps may cut off long links.' : '';
   form.querySelector('button[type=submit]').disabled = over;
   return !over;
@@ -49,7 +49,7 @@ function review() {
   hint.className = '';
   try {
     if (input) id = sourceId(input);
-    hint.textContent = id ? 'Using ' + describe(id) : 'Use a direct link you’re comfortable sharing.';
+    hint.textContent = id ? 'Using ' + describe(id) : 'This tells everyone which giveaway the draw is for.';
   } catch (error) {
     hint.className = 'warning';
     hint.textContent = error.message;
@@ -61,8 +61,8 @@ function review() {
     el('count').textContent = names.length + (names.length === 1 ? ' person' : ' people');
     note.className = repeats.length ? 'warning' : '';
     note.textContent = repeats.length
-      ? 'Combined matching entries — ' + repeats.join(', ') + '. Use distinct labels for different people.'
-      : 'One entry per person. Duplicates are combined.';
+      ? 'We counted ' + repeats.join(', ') + ' only once. If these are different people, add initials or nicknames.'
+      : 'Add at least two names. Repeated names count once.';
   } catch (error) {
     note.className = 'warning';
     note.textContent = error.message;
@@ -106,7 +106,7 @@ async function show(draw, scroll, attempt = 0) {
     link.rel = 'noreferrer';
     link.textContent = 'Verified drand round ' + round + ' ↗';
     proof.replaceChildren(link);
-    el('when').textContent = 'Five-minute draw starting ' + formatTime(start);
+    el('when').textContent = 'Five-minute window starting ' + formatTime(start);
   }
   const scores = await rank(draw, seed);
   if (current !== revision) return;
@@ -114,7 +114,7 @@ async function show(draw, scroll, attempt = 0) {
   el('winner').textContent = scores[0].name;
   const alternates = el('alternates');
   alternates.open = false;
-  el('entries').open = el('technical').open = false;
+  el('entries').open = el('technical').open = el('math').open = false;
   el('roster').replaceChildren(...names.map(name => {
     const item = document.createElement('li');
     item.textContent = name;
@@ -138,6 +138,7 @@ async function show(draw, scroll, attempt = 0) {
   el('state').textContent = 'COMPLETE';
   el('empty').hidden = true;
   el('result').hidden = false;
+  if (scroll) el('winner').focus({preventScroll:true});
   if (scroll && matchMedia('(max-width:740px)').matches) ticket.scrollIntoView({block:'start'});
 }
 
@@ -147,7 +148,7 @@ form.onsubmit = async event => {
   try {
     const id = sourceId(el('url').value);
     const {names} = roster(el('names').value);
-    if (names.length < 2) throw Error('Enter at least two distinct names.');
+    if (names.length < 2) throw Error('Add at least two different names, one per line.');
     const draw = [2,id,names,windowStart(Date.now())];
     if (!checkLength(pack(draw))) return;
     await show(draw, true);
@@ -159,8 +160,9 @@ form.onsubmit = async event => {
 el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    el('copy').textContent = 'Link copied';
+    el('copy').textContent = 'Link copied. Paste it into your post.';
   } catch {
+    el('copy').textContent = 'Copy the selected link below';
     el('manual').hidden = false;
     el('manual').value = location.href;
     el('manual').select();

@@ -14,26 +14,26 @@
     <g transform="rotate(-12 18 18)"><rect x="3" y="3" width="30" height="30" rx="8" fill="currentColor"/>
     <path stroke="white" stroke-width="4.6" stroke-linecap="round" d="M11 11h.1M18 18h.1M25 25h.1"/></g>
   </svg>NoReroll</a>
-  <button id="help">How it works <span>?</span></button>
+  <button id="help" aria-haspopup="dialog">How it works <span aria-hidden="true">?</span></button>
 </header>
 <main>
   <h1>Pick a name. <em>Once.</em></h1>
-  <p class="intro">NoReroll picks a name at random. Use the same URL and names within the same five-minute window, and you’ll get the same winner.</p>
+  <p class="intro">Pick someone at random and share the result. The same link and names give you the same pick within each five-minute window.</p>
   <div class="layout">
     <form id="form" novalidate>
       <label for="url">Link to a post, listing or page</label>
       <input type="url" id="url" placeholder="https://example.com/giveaway" autocomplete="off" aria-describedby="post">
-      <small id="post">Use a direct link you’re comfortable sharing.</small>
+      <small id="post">This tells everyone which giveaway the draw is for.</small>
       <details class="tip">
         <summary>Using Facebook or Marketplace?</summary>
         <p>For a group post, click the date or time under the author’s name in a browser. Copy the address that opens. This works for private groups you can access, too.</p>
         <p>Giving something away on Facebook Marketplace? If several people are interested, open the listing and copy its address to pick who gets first dibs.</p>
       </details>
       <div class="row"><label for="names">Names</label><span id="count">0 people</span></div>
-      <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false"></textarea>
-      <small id="note">One entry per person. Duplicates are combined.</small>
+      <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false" aria-describedby="note"></textarea>
+      <small id="note">Add at least two names. Repeated names count once.</small>
       <div id="length">
-        <div class="row"><span>Result link</span><span id="characters"></span></div>
+        <div class="row"><span>Share link length</span><span id="characters"></span></div>
         <small id="lengthHint" role="status"></small>
       </div>
       <p role="alert" id="error"></p>
@@ -50,13 +50,13 @@
           <path fill="#ffbd43" d="M28 16q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14ZM177 86q1 12 11 13-10 1-11 13-1-12-11-13 10-1 11-13Z"/>
           <path stroke-linecap="round" d="m53 22-5-9m15 7 3-11m114 42 10-4M18 80l-9-2"/>
         </svg>
-        <h2>Anyone can check the draw</h2>
-        <p>Share the receipt so everyone can check who was included and which five-minute window the draw used.</p>
+        <h2>Let everyone check the draw</h2>
+        <p>After you pick, copy the result link into a comment on your post. Everyone can see who entered, who was picked and who’s next.</p>
       </div>
       <div id="loading" hidden role="status"><p id="wait"></p><a href="./">Start over</a></div>
       <div id="result" hidden aria-live="polite">
         <b>PICKED AT RANDOM</b>
-        <h2 id="winner"></h2>
+        <h2 id="winner" tabindex="-1"></h2>
         <details id="alternates">
           <summary>Who’s next?</summary>
           <p>If the first person passes, go down this list in order.</p>
@@ -64,30 +64,50 @@
         </details>
         <p id="meta"></p>
         <small id="when"></small>
-        <button id="copy" class="primary">Copy link to share this result</button>
+        <button id="copy" class="primary">Copy result link</button>
         <input readonly hidden id="manual" aria-label="Result link">
-        <small id="privacy">Anyone with the link can see the names and post or page used for this draw.</small>
+        <small id="privacy">Anyone with this link can read the names and see the web address or Facebook post number.</small>
         <details id="entries"><summary>Who was included?</summary><ul id="roster"></ul></details>
         <details id="technical">
-          <summary>Technical details</summary>
+          <summary>How was this person picked?</summary>
+          <p class="windowInputs">Think of it as shuffling the names. We use a public random number from <a href="https://drand.love/" target="_blank" rel="noopener noreferrer">drand</a> for this five-minute window. Your browser checks that number and repeats the shuffle whenever you open this link.</p>
+          <p>Each person gets a score based on their name and the original link or Facebook post number. <span class="windowInputs">The full list of names, the time window and the random number also go into every score.</span> The lowest score goes first.</p>
           <small id="proof"></small>
-          <p>Names are ranked by their SHA-256 scores, lowest first.</p>
-          <ol id="scores"></ol>
+          <details id="math">
+            <summary>See the scores</summary>
+            <p>We use a calculation called <a href="https://en.wikipedia.org/wiki/SHA-2" target="_blank" rel="noopener noreferrer">SHA-256</a> to turn the draw details into a score for each name. The same details always produce the same scores. The letters a through f stand for the numbers 10 through 15.</p>
+            <ol id="scores"></ol>
+          </details>
         </details>
         <a href="./" class="new">Start a new draw</a>
       </div>
-      <div class="foot">The same URL, list of names and five-minute window always give the same winner. The result link keeps all three, even if you open it later.</div>
+      <div class="foot" id="beforeNote">Before you draw, agree on the names and time. Use initials if you’d rather keep last names private.</div>
+      <div class="foot" id="receiptNote">The result link keeps the original link, names and five-minute window. Open it tomorrow and you’ll still see the same pick.</div>
     </section>
   </div>
 </main>
 <footer>Runs in your browser <span>·</span> <a href="https://github.com/arnoldjung/no-reroll">Source on GitHub ↗</a></footer>
-<dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
   <form method="dialog"><button aria-label="Close">×</button></form>
-  <h2>How it works</h2>
-  <p>Imagine shuffling a list of names. To repeat the same shuffle, we use the same link, names and a public random number that changes every five minutes.</p>
-  <p>A pick at 2:03 uses the number from 2:00. Starting a new draw at 2:05 can change the result. Opening the original link always uses the original number.</p>
-  <p>Name order doesn’t matter. “Anne-Marie” and “ANNE MARIE” count as one entry. “José” and “Jose” count separately. Give people with matching names different initials or nicknames.</p>
-  <p>Agree on the list and time first. Check both on the receipt. Anyone can try another draw, and the time comes from the organizer’s device.</p>
+  <h2 id="guideTitle">How it works</h2>
+  <ol>
+    <li>Paste the link to your giveaway and add one name per line.</li>
+    <li>Check the list, then pick a name at random.</li>
+    <li>Copy the result link and share it with the group. If the first person passes, open <strong>Who’s next?</strong></li>
+  </ol>
+  <details><summary>Why do I need a link?</summary>
+    <p>It ties the draw to your post. Two giveaways with the same people can have different results. NoReroll doesn’t open your post or read your comments.</p>
+  </details>
+  <details><summary>What changes every five minutes?</summary>
+    <p>We use a public random number from the start of each five-minute window. For example, draws at 2:01 and 2:04 use the 2:00 number. At 2:05, a new draw can give a different result.</p>
+    <p>The organizer’s clock sets the window. Decide on the time and names in advance. A receipt lets you check those details, but it can’t tell you if someone tried other draws.</p>
+  </details>
+  <details><summary>What if two people have the same name?</summary>
+    <p>Give them different initials or nicknames. “Anne-Marie” and “ANNE MARIE” count once. “José” and “Jose” count separately. Commas, bullets, emojis and the order of names don’t affect the pick.</p>
+  </details>
+  <details><summary>Who can see the names?</summary>
+    <p>Names stay in your browser until you share the result link. Anyone who gets that link can read the list, even outside a private group. Use names and links you’re comfortable sharing.</p>
+  </details>
 </dialog>
 </body>
 </html>
