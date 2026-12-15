@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>NoReroll · Random name picker</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header>
+  <a href="./" class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+    <g transform="rotate(-12 18 18)"><rect x="3" y="3" width="30" height="30" rx="8" fill="currentColor"/>
+    <path stroke="white" stroke-width="4.6" stroke-linecap="round" d="M11 11h.1M18 18h.1M25 25h.1"/></g>
+  </svg>NoReroll</a>
+  <button id="help">How it works <span>?</span></button>
+</header>
+<main>
+  <h1>Pick a name. <em>Once.</em></h1>
+  <p class="intro">NoReroll picks a name at random. Use the same URL and names within the same five-minute window, and you’ll get the same winner.</p>
+  <div class="layout">
+    <form id="form" novalidate>
+      <label for="url">Link to a post, listing or page</label>
+      <input type="url" id="url" placeholder="https://example.com/giveaway" autocomplete="off" aria-describedby="post">
+      <small id="post">Use a direct link you’re comfortable sharing.</small>
+      <details class="tip">
+        <summary>Using Facebook or Marketplace?</summary>
+        <p>For a group post, click the date or time under the author’s name in a browser. Copy the address that opens. This works for private groups you can access, too.</p>
+        <p>Giving something away on Facebook Marketplace? If several people are interested, open the listing and copy its address to pick who gets first dibs.</p>
+      </details>
+      <div class="row"><label for="names">Names</label><span id="count">0 people</span></div>
+      <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false"></textarea>
+      <small id="note">One entry per person. Duplicates are combined.</small>
+      <div id="length">
+        <div class="row"><span>Result link</span><span id="characters"></span></div>
+        <small id="lengthHint" role="status"></small>
+      </div>
+      <p role="alert" id="error"></p>
+      <button class="primary" type="submit" aria-describedby="length">Pick a name at random <span>→</span></button>
+    </form>
+    <section class="ticket" aria-label="Draw result">
+      <div class="row stub"><b>DRAW RECEIPT</b><span id="state">PENDING</span></div>
+      <div id="empty">
+        <svg width="205" height="139" viewBox="0 0 205 139" aria-hidden="true" stroke="#16483d" stroke-width="2.6" stroke-linejoin="round">
+          <defs><path id="ticket" d="M-56 -32H56V-9a9 9 0 0 0 0 18V32H-56V9a9 9 0 0 0 0-18Z"/></defs>
+          <g transform="translate(111 57) rotate(12)"><use href="#ticket" fill="#ffab72"/><path d="M34 -32v64" stroke-dasharray="4 4"/></g>
+          <g transform="translate(94 80) rotate(-14)"><use href="#ticket" y="4" fill="#16483d"/><use href="#ticket" fill="#fffdf6"/>
+          <path d="M29 -32v64" stroke-dasharray="4 4"/><path fill="#ffbd43" d="M-13 -20l6 13 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2Z"/></g>
+          <path fill="#ffbd43" d="M28 16q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14ZM177 86q1 12 11 13-10 1-11 13-1-12-11-13 10-1 11-13Z"/>
+          <path stroke-linecap="round" d="m53 22-5-9m15 7 3-11m114 42 10-4M18 80l-9-2"/>
+        </svg>
+        <h2>Anyone can check the draw</h2>
+        <p>Share the receipt so everyone can check who was included and which five-minute window the draw used.</p>
+      </div>
+      <div id="loading" hidden role="status"><p id="wait"></p><a href="./">Start over</a></div>
+      <div id="result" hidden aria-live="polite">
+        <b>PICKED AT RANDOM</b>
+        <h2 id="winner"></h2>
+        <details id="alternates">
+          <summary>Who’s next?</summary>
+          <p>If the first person passes, go down this list in order.</p>
+          <ul id="places"></ul>
+        </details>
+        <p id="meta"></p>
+        <small id="when"></small>
+        <button id="copy" class="primary">Copy link to share this result</button>
+        <input readonly hidden id="manual" aria-label="Result link">
+        <small id="privacy">Anyone with the link can see the names and post or page used for this draw.</small>
+        <details id="entries"><summary>Who was included?</summary><ul id="roster"></ul></details>
+        <details id="technical">
+          <summary>Technical details</summary>
+          <small id="proof"></small>
+          <p>Names are ranked by their SHA-256 scores, lowest first.</p>
+          <ol id="scores"></ol>
+        </details>
+        <a href="./" class="new">Start a new draw</a>
+      </div>
+      <div class="foot">The same URL, list of names and five-minute window always give the same winner. The result link keeps all three, even if you open it later.</div>
+    </section>
+  </div>
+</main>
+<footer>Runs in your browser <span>·</span> <a href="https://github.com/arnoldjung/no-reroll">Source on GitHub ↗</a></footer>
+<dialog>
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2>How it works</h2>
+  <p>Imagine shuffling a list of names. To repeat the same shuffle, we use the same link, names and a public random number that changes every five minutes.</p>
+  <p>A pick at 2:03 uses the number from 2:00. Starting a new draw at 2:05 can change the result. Opening the original link always uses the original number.</p>
+  <p>Name order doesn’t matter. “Anne-Marie” and “ANNE MARIE” count as one entry. “José” and “Jose” count separately. Give people with matching names different initials or nicknames.</p>
+  <p>Agree on the list and time first. Check both on the receipt. Anyone can try another draw, and the time comes from the organizer’s device.</p>
+</dialog>
+</body>
+</html>

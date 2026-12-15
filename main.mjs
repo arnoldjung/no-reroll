@@ -1,0 +1,188 @@
+import { sourceId, roster, pack, unpack, rank, windowStart } from './draw.mjs';
+import { endpoint, fetchSeed, roundAt } from './beacon.mjs';
+const describe = id => /^\d+$/.test(id) ? 'Facebook post ' + id : id;
+
+const el = id => document.getElementById(id);
+const form = el('form');
+const ticket = document.querySelector('.ticket');
+let revision = 0;
+let retryTimer;
+const formatTime = start => new Date(start).toLocaleString(undefined, {
+  month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+});
+el('help').onclick = () => document.querySelector('dialog').showModal();
+
+function reset() {
+  revision++;
+  clearTimeout(retryTimer);
+  el('loading').hidden = true;
+  el('result').hidden = true;
+  el('empty').hidden = false;
+  el('state').textContent = 'PENDING';
+  el('error').textContent = '';
+  el('copy').textContent = 'Copy link to share this result';
+  el('manual').hidden = true;
+}
+
+const linkLimit = 2000;
+function checkLength(token) {
+  // Include the hosting path and query string, just like the copied URL.
+  const size = token ? location.href.split('#')[0].length + 1 + token.length : 0;
+  const over = size > linkLimit;
+  const near = size >= linkLimit * 0.9;
+  const format = n => n.toLocaleString('en-US');
+  el('characters').textContent = (size ? format(size) + ' / ' : 'Max. ') + format(linkLimit) + ' characters';
+  el('length').classList.toggle('warning', near);
+  el('lengthHint').textContent = over
+    ? 'Result link too long. Use a shorter link or distinct initials for last names.'
+    : near ? 'Close to the limit. Some apps may cut off long links.' : '';
+  form.querySelector('button[type=submit]').disabled = over;
+  return !over;
+}
+
+function review() {
+  reset();
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  const input = el('url').value;
+  const hint = el('post');
+  let id;
+  hint.className = '';
+  try {
+    if (input) id = sourceId(input);
+    hint.textContent = id ? 'Using ' + describe(id) : 'Use a direct link you’re comfortable sharing.';
+  } catch (error) {
+    hint.className = 'warning';
+    hint.textContent = error.message;
+  }
+  const note = el('note');
+  try {
+    const {names, repeats} = roster(el('names').value);
+    checkLength(id && pack([2,id,names,windowStart(Date.now())]));
+    el('count').textContent = names.length + (names.length === 1 ? ' person' : ' people');
+    note.className = repeats.length ? 'warning' : '';
+    note.textContent = repeats.length
+      ? 'Combined matching entries — ' + repeats.join(', ') + '. Use distinct labels for different people.'
+      : 'One entry per person. Duplicates are combined.';
+  } catch (error) {
+    note.className = 'warning';
+    note.textContent = error.message;
+    el('count').textContent = 'Check list';
+    checkLength();
+  }
+}
+form.oninput = review;
+
+async function show(draw, scroll, attempt = 0) {
+  const current = ++revision;
+  const [version,id,names,start] = draw;
+  const token = pack(draw);
+  if (token.length > 16000) throw Error('This list is too long to share. Shorten the names.');
+  if (!crypto.subtle) throw Error('Open this page over HTTPS or localhost to calculate scores.');
+  history.replaceState(null, '', '#' + token);
+  form.hidden = true;
+  el('empty').hidden = true;
+  const proof = el('proof');
+  ticket.classList.toggle('legacy', version === 1);
+  proof.textContent = 'Legacy draw · No public randomness';
+  el('when').textContent = 'Earlier version · This draw used only the link and names.';
+  let seed;
+  if (version === 2) {
+    const round = roundAt(start);
+    el('loading').hidden = false;
+    el('state').textContent = 'VERIFYING';
+    el('wait').textContent = 'Checking the public draw for ' + formatTime(start) + '…';
+    try {
+      seed = await fetchSeed(round, attempt);
+    } catch {
+      if (current !== revision) return;
+      el('wait').textContent = 'We couldn’t check the public number for ' + formatTime(start) + '. Trying again with the same draw…';
+      retryTimer = setTimeout(() => show(draw, false, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
+      return;
+    }
+    if (current !== revision) return;
+    const link = document.createElement('a');
+    link.href = endpoint(round);
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.textContent = 'Verified drand round ' + round + ' ↗';
+    proof.replaceChildren(link);
+    el('when').textContent = 'Five-minute draw starting ' + formatTime(start);
+  }
+  const scores = await rank(draw, seed);
+  if (current !== revision) return;
+  el('loading').hidden = true;
+  el('winner').textContent = scores[0].name;
+  const alternates = el('alternates');
+  alternates.open = false;
+  el('entries').open = el('technical').open = false;
+  el('roster').replaceChildren(...names.map(name => {
+    const item = document.createElement('li');
+    item.textContent = name;
+    return item;
+  }));
+  el('places').replaceChildren(...scores.slice(1, 4).map(({name}, index) => {
+    const item = document.createElement('li');
+    const place = document.createElement('b');
+    place.textContent = ['2nd','3rd','4th'][index];
+    item.append(place, name);
+    return item;
+  }));
+  el('meta').textContent = names.length + ' people · ' + describe(id);
+  el('scores').replaceChildren(...scores.map(({name,hash}) => {
+    const item = document.createElement('li');
+    const code = document.createElement('code');
+    code.textContent = hash;
+    item.append(name,code);
+    return item;
+  }));
+  el('state').textContent = 'COMPLETE';
+  el('empty').hidden = true;
+  el('result').hidden = false;
+  if (scroll && matchMedia('(max-width:740px)').matches) ticket.scrollIntoView({block:'start'});
+}
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  reset();
+  try {
+    const id = sourceId(el('url').value);
+    const {names} = roster(el('names').value);
+    if (names.length < 2) throw Error('Enter at least two distinct names.');
+    const draw = [2,id,names,windowStart(Date.now())];
+    if (!checkLength(pack(draw))) return;
+    await show(draw, true);
+  } catch (error) {
+    el('error').textContent = error.message;
+  }
+};
+
+el('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    el('copy').textContent = 'Link copied';
+  } catch {
+    el('manual').hidden = false;
+    el('manual').value = location.href;
+    el('manual').select();
+  }
+};
+
+async function openLink() {
+  reset();
+  form.hidden = false;
+  if (!location.hash) return review();
+  let draw;
+  try { draw = unpack(location.hash.slice(1)); }
+  catch {
+    el('error').textContent = 'Incomplete or invalid draw link. Ask for the full link.';
+    return;
+  }
+  try {
+    await show(draw, false);
+    form.hidden = true;
+  } catch (error) {
+    el('error').textContent = error.message;
+  }
+}
+window.onhashchange = openLink;
+openLink();

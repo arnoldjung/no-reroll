@@ -1,0 +1,16 @@
+{
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.56.1"
+  },
+  "scripts": {
+    "build": "esbuild main.mjs --bundle --external:./draw.mjs --format=esm --minify --outfile=app.mjs",
+    "start": "node preview.mjs",
+    "test:browser": "node browser.test.mjs",
+    "test": "node --test draw.test.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0"
+  }
+}

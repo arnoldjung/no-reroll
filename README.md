@@ -1,2 +1,27 @@
-# no-reroll
-A lightweight client-side random name picker with reproducible, verifiable results
+# NoReroll
+
+A client-side name picker for giveaways and shared decisions. Paste a link to a post, listing or page and 2–100 names, one per line. Review any merged entries, pick a recipient, then share the result link. Select **Who’s next?** to reveal second through fourth place without drawing again.
+
+The live counter measures the full result URL after normalization and encoding. New draws show a warning at 1,800 characters and allow up to 2,000 characters to make sharing easier. Existing longer receipts still open.
+
+## Checking a draw
+
+Compare the receipt’s source, five-minute window and full list with what the group agreed on. Anyone can open the link and recompute the scores. Agree on eligibility and spelling before running the draw. The current round is public. Anyone can preview results, change inputs, select another window or change their clock. The signature authenticates the public round only. There is no proof of when the list was finalized or how many draws were attempted.
+
+The link carries the normalized URL or Facebook group post ID and display names in its URL fragment. They are readable by anyone with the link. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
+
+## Algorithm v2
+
+1. Use the numeric post ID for Facebook group permalinks and the canonical listing URL for Facebook Marketplace items. Open shortened Facebook share links first. For other web links, normalize the scheme to HTTPS, drop fragments and trailing slashes, remove common tracking parameters (utm_*, fbclid, gclid, msclkid), and sort remaining query keys. Choose a direct link that identifies the page without a fragment.
+2. Apply Unicode NFKC, remove default-ignorable characters, collapse whitespace and compose accents. Strip punctuation, spaces and modifier apostrophes for the scoring key, lowercase it and apply NFC. Keep the first display spelling for each key. Review collisions such as “Ann Marie” and “Annmarie”. Accents, similar-looking letters in different alphabets and alternative spellings can still produce different scores.
+3. Floor the device clock to a five-minute boundary in Unix milliseconds. Use quicknet round 1 + (start - 1692803367000) / 3000. Verify the BLS signature over the SHA-256 digest of the big-endian 64-bit round using the pinned public key. Retry that same round if unavailable. The seed is SHA-256 of the signature bytes.
+4. Hash the UTF-8 JSON array [2, sourceId, sortedNameKeys, start, seed] using SHA-256. Each score is SHA-256 of the UTF-8 JSON array [drawHash, nameKey]. Use compact JSON, lowercase hexadecimal digests and ascending score order. Lowest wins.
+5. Share the unpadded base64url encoding of UTF-8 JSON [2, sourceId, names, start]. Opening a receipt reuses its original round. Older v1 links still use independent scores without public randomness and are labeled as legacy.
+
+## Development
+
+Run `npm start` with Node 20+ and open [the preview](http://127.0.0.1:4174). The browser bundle is checked in. After editing main.mjs or beacon.mjs, run npm ci and npm run build to regenerate app.mjs. The bundled noble libraries are covered by THIRD-PARTY.txt. GitHub Pages can serve the repository root over HTTPS.
+
+Run `npm test` for the algorithm tests. For browser tests run `npm ci`, `npx playwright install chromium --only-shell` and `npm run test:browser`.
+
+Created by [arnoldjung](https://github.com/arnoldjung/no-reroll). Licensed under [Apache 2.0](LICENSE).
