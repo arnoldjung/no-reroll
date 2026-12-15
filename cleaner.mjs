@@ -176,9 +176,9 @@ export function setupCleaner(field, review) {
     const valid = kept.length > 0 && kept.length <= 100;
     notice.classList.toggle('warning',rows.length > 0 && !valid);
     notice.textContent = !rows.length ? 'Paste a list to get started.'
-      : !kept.length ? 'No names left. Add a name back or change the filters.'
+      : !kept.length ? 'The filters removed every name. Try removing a filter or adding someone back.'
       : kept.length > 100 ? 'Reduce the list to 100 names or fewer.'
-      : 'Review both lists before replacing the names in the picker.';
+      : 'Check both lists for anyone who might be missing.';
     el('applyClean').disabled = !valid;
   }
   el('applyClean').onclick = () => {

@@ -36,7 +36,7 @@ function checkLength(token) {
   el('length').classList.toggle('warning', near);
   el('lengthHint').textContent = over
     ? 'The result link is too long. Try a shorter post link or use last initials.'
-    : near ? 'Close to the limit. Some apps may cut off long links.' : '';
+    : near ? 'Some apps may cut off a link this long. Last initials can help shorten it.' : '';
   form.querySelector('button[type=submit]').disabled = over;
   return !over;
 }
@@ -50,7 +50,7 @@ function review() {
   hint.className = '';
   try {
     if (input) id = sourceId(input);
-    hint.textContent = id ? 'Using ' + describe(id) : 'This tells everyone which giveaway the draw is for.';
+    hint.textContent = id ? 'Using ' + describe(id) : 'Use the address of the original post, even if it’s in a private group.';
   } catch (error) {
     hint.className = 'warning';
     hint.textContent = error.message;
@@ -62,8 +62,8 @@ function review() {
     el('count').textContent = names.length + (names.length === 1 ? ' person' : ' people');
     note.className = repeats.length ? 'warning' : '';
     note.textContent = repeats.length
-      ? 'Repeated names count once (' + repeats.join(', ') + '). If these are different people, add initials or nicknames.'
-      : 'Add at least two names. Repeated names count once.';
+      ? 'Each repeated name counts once (' + repeats.join(', ') + '). Add initials or nicknames if two people share a name.'
+      : 'You’ll need at least two names. Each name counts once.';
   } catch (error) {
     note.className = 'warning';
     note.textContent = error.message;
@@ -162,7 +162,7 @@ form.onsubmit = async event => {
 el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    el('copy').textContent = 'Link copied. Paste it into your post.';
+    el('copy').textContent = 'Link copied';
   } catch {
     el('copy').textContent = 'Copy the selected link below';
     el('manual').hidden = false;
@@ -178,7 +178,7 @@ async function openLink() {
   let draw;
   try { draw = unpack(location.hash.slice(1)); }
   catch {
-    el('error').textContent = 'Incomplete or invalid draw link. Ask for the full link.';
+    el('error').textContent = 'This result link doesn’t work. Ask the person who shared it to copy the full link again.';
     return;
   }
   try {

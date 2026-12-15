@@ -17,20 +17,20 @@
   <button id="help" aria-haspopup="dialog">How it works <span aria-hidden="true">?</span></button>
 </header>
 <main>
-  <h1>Pick a name. <em>Once.</em></h1>
-  <p class="intro">Pick someone at random and share the result. The same link and names give you the same pick within each five-minute window.</p>
+  <h1>Random name <em>picker</em></h1>
+  <p class="intro">If you repeat a draw in the same five-minute window, you’ll get the same result as long as the link and names haven’t changed.</p>
   <div class="layout">
     <form id="form" novalidate>
       <label for="url">Link to a post, listing or page</label>
       <input type="url" id="url" placeholder="https://example.com/giveaway" autocomplete="off" aria-describedby="post">
-      <small id="post">This tells everyone which giveaway the draw is for.</small>
+      <small id="post">Use the address of the original post, even if it’s in a private group.</small>
       <details class="tip">
-        <summary>How do I copy a Facebook group post link?</summary>
-        <p>For a group post, click the date or time under the author’s name in a browser. Copy the address that opens. This works for private groups you can access, too.</p>
+        <summary>Where do I find the link on Facebook?</summary>
+        <p>Open Facebook in a browser and click the date or time under the person’s name. Then copy the link from the address bar.</p>
       </details>
       <div class="row"><label for="names">Names <span id="count">0 people</span></label><button id="clean" type="button" aria-haspopup="dialog">Clean up list</button></div>
       <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false" aria-describedby="note"></textarea>
-      <small id="note">Add at least two names. Repeated names count once.</small>
+      <small id="note">You’ll need at least two names. Each name counts once.</small>
       <div id="length">
         <div class="row"><span>Share link length</span><span id="characters"></span></div>
         <small id="lengthHint" role="status"></small>
@@ -49,8 +49,8 @@
           <path fill="#ffbd43" d="M28 16q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14ZM177 86q1 12 11 13-10 1-11 13-1-12-11-13 10-1 11-13Z"/>
           <path stroke-linecap="round" d="m53 22-5-9m15 7 3-11m114 42 10-4M18 80l-9-2"/>
         </svg>
-        <h2>Let everyone check the draw</h2>
-        <p>After you pick, copy the result link into a comment on your post. Everyone can see who entered, who was picked and who’s next.</p>
+        <h2>Sharing the result</h2>
+        <p>After the draw, you’ll get a link you can post in the comments. People can check that their name was on the list and see who got picked.</p>
       </div>
       <div id="loading" hidden role="status"><p id="wait"></p><a href="./">Start over</a></div>
       <div id="result" hidden aria-live="polite">
@@ -58,7 +58,7 @@
         <h2 id="winner" tabindex="-1"></h2>
         <details id="alternates">
           <summary>Who’s next?</summary>
-          <p>If the first person passes, go down this list in order.</p>
+          <p>If the first person passes or can’t pick up, offer it to the next person on this list.</p>
           <ul id="places"></ul>
         </details>
         <p id="meta"></p>
@@ -69,18 +69,18 @@
         <details id="entries"><summary>Who was included?</summary><ul id="roster"></ul></details>
         <details id="technical">
           <summary>How was this person picked?</summary>
-          <p class="windowInputs">Your browser shuffles the names using a public random number from <a href="https://drand.love/" target="_blank" rel="noopener noreferrer">drand</a> for this five-minute window. It checks that number and repeats the shuffle whenever you open this link.</p>
-          <p>Each person gets a score based on their name and the original link or Facebook post number. <span class="windowInputs">The full list of names, the time window and the random number also go into every score.</span> The lowest score goes first.</p>
+          <p class="windowInputs">NoReroll uses a random number published by <a href="https://drand.love/" target="_blank" rel="noopener noreferrer">drand</a> at the start of the five-minute window shown above. Your browser checks that the number came from drand.</p>
+          <p>Each person gets a score based on their name and the link to the post. <span class="windowInputs">The calculation also includes the full list of names, the five-minute window and the random number.</span> The person with the lowest score gets first pick.</p>
           <small id="proof"></small>
           <details id="math">
             <summary>See the scores</summary>
-            <p>A calculation called <a href="https://en.wikipedia.org/wiki/SHA-2" target="_blank" rel="noopener noreferrer">SHA-256</a> turns the draw details into a score for each name. The same details always produce the same scores. The letters a through f stand for the numbers 10 through 15.</p>
+            <p>NoReroll uses <a href="https://en.wikipedia.org/wiki/SHA-2" target="_blank" rel="noopener noreferrer">SHA-256</a> to calculate the scores below. They’re listed from lowest to highest. The letters a through f represent the numbers 10 through 15.</p>
             <ol id="scores"></ol>
           </details>
         </details>
         <a href="./" class="new">Start a new draw</a>
       </div>
-      <div class="foot" id="receiptNote">The result link keeps the original link, names and five-minute window. Open it tomorrow and you’ll still see the same pick.</div>
+      <div class="foot" id="receiptNote">You can open this link any time to check the original result without starting a new draw.</div>
     </section>
   </div>
 </main>
@@ -90,21 +90,21 @@
   <h2 id="guideTitle">How it works</h2>
   <ol>
     <li>Paste the link to your giveaway and add one name per line.</li>
-    <li>Check the list, then pick a name at random.</li>
+    <li>If you pasted comments, select <strong>Clean up list</strong> to remove extra text. Check that everyone who asked to be included is on the list before you draw.</li>
     <li>Copy the result link and share it with the group. If the first person passes, open <strong>Who’s next?</strong></li>
   </ol>
   <details><summary>Why do I need a link?</summary>
-    <p>It ties the draw to your post. Two giveaways with the same people can have different results. NoReroll doesn’t open your post or read your comments.</p>
+    <p>The link is part of the calculation, so two posts can have different results even if the same people enter. NoReroll doesn’t open the post or read its comments.</p>
   </details>
   <details><summary>What changes every five minutes?</summary>
-    <p>Each draw uses a public random number from the start of its five-minute window. For example, draws at 2:01 and 2:04 use the 2:00 number. At 2:05, a new draw can give a different result.</p>
-    <p>The organizer’s clock sets the window. Decide on the time and names in advance. A receipt lets you check those details, but it can’t tell you if someone tried other draws.</p>
+    <p>For example, if you draw at 2:03 and try again at 2:04, both draws use the random number published at 2:00. At 2:05, the next draw uses a new number and may pick someone else.</p>
+    <p>The time comes from the organizer’s device. The receipt shows which five-minute window the draw used, but it can’t tell you whether the organizer tried other draws.</p>
   </details>
   <details><summary>What if two people have the same name?</summary>
-    <p>Give them different initials or nicknames. “Anne-Marie” and “ANNE MARIE” count once. “José” and “Jose” count separately. Commas, bullets, emojis and the order of names don’t affect the pick.</p>
+    <p>Use a last initial or nickname to tell them apart. NoReroll treats “Anne-Marie” and “ANNE MARIE” as one name, but counts “José” and “Jose” separately.</p>
   </details>
   <details><summary>Who can see the names?</summary>
-    <p>Names stay in your browser until you share the result link. Anyone who gets that link can read the list, even outside a private group. Use names and links you’re comfortable sharing.</p>
+    <p>Names stay in your browser until you share the result link. Anyone who gets that link can read the list, even if they don’t belong to your private group.</p>
   </details>
 </dialog>
 <dialog id="cleaner" aria-labelledby="cleanTitle">
@@ -118,7 +118,7 @@
         <textarea id="terms" aria-describedby="termHelp" placeholder="Separate with commas or new lines" spellcheck="false"></textarea>
       </label>
     </div>
-    <small id="termHelp">Separate terms with commas or new lines. “Interested” matches “I’m interested!” but skips “uninterested”.</small>
+    <small id="termHelp">Put each phrase on its own line or separate them with commas. For example, “Interested” filters out “I’m interested!” but leaves “uninterested” on the list.</small>
     <div class="options">
       <label class="option"><input type="checkbox" id="contains" checked> Match whole words anywhere in a line</label>
       <label class="option"><input type="checkbox" id="skipTimes" checked> Remove dates, times and separators</label>
@@ -127,7 +127,7 @@
   <div id="checkList">
     <div class="columns">
       <section><h3 id="keptTitle">Keeping</h3><ul id="kept" aria-labelledby="keptTitle"></ul></section>
-      <section><h3 id="removedTitle">Filtered out</h3><small class="groupHint">Open a term to review or restore individual lines.</small><ul id="removed" aria-labelledby="removedTitle"></ul></section>
+      <section><h3 id="removedTitle">Filtered out</h3><small class="groupHint">Open a group to see the original lines or add someone back.</small><ul id="removed" aria-labelledby="removedTitle"></ul></section>
     </div>
     <div class="row"><p id="cleanNotice" role="status"></p><button class="primary" id="applyClean">Use list</button></div>
   </div>

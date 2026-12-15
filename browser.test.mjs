@@ -79,7 +79,7 @@ try {
   await page.evaluate(()=>document.querySelector('#form').requestSubmit());
   assert.equal(requests,0);
   await page.fill('#names',entries.slice(0,80).join('\n'));
-  assert.match(await page.textContent('#lengthHint'), /Close to/);
+  assert.match(await page.textContent('#lengthHint'), /cut off/);
   assert.ok(await page.isEnabled('button.primary'));
   await page.fill('#names',"Zoë,\nJo O'Neil!\nJO ONEIL\n李明\nMaya 🎁\n• Chris");
   assert.equal(await page.textContent('#count'),'5 people');
