@@ -25,11 +25,10 @@
       <input type="url" id="url" placeholder="https://example.com/giveaway" autocomplete="off" aria-describedby="post">
       <small id="post">This tells everyone which giveaway the draw is for.</small>
       <details class="tip">
-        <summary>Using Facebook or Marketplace?</summary>
+        <summary>How do I copy a Facebook group post link?</summary>
         <p>For a group post, click the date or time under the author’s name in a browser. Copy the address that opens. This works for private groups you can access, too.</p>
-        <p>Giving something away on Facebook Marketplace? If several people are interested, open the listing and copy its address to pick who gets first dibs.</p>
       </details>
-      <div class="row"><label for="names">Names</label><span id="count">0 people</span></div>
+      <div class="row"><label for="names">Names <span id="count">0 people</span></label><button id="clean" type="button" aria-haspopup="dialog">Clean up list</button></div>
       <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false" aria-describedby="note"></textarea>
       <small id="note">Add at least two names. Repeated names count once.</small>
       <div id="length">
@@ -70,18 +69,17 @@
         <details id="entries"><summary>Who was included?</summary><ul id="roster"></ul></details>
         <details id="technical">
           <summary>How was this person picked?</summary>
-          <p class="windowInputs">Think of it as shuffling the names. We use a public random number from <a href="https://drand.love/" target="_blank" rel="noopener noreferrer">drand</a> for this five-minute window. Your browser checks that number and repeats the shuffle whenever you open this link.</p>
+          <p class="windowInputs">Your browser shuffles the names using a public random number from <a href="https://drand.love/" target="_blank" rel="noopener noreferrer">drand</a> for this five-minute window. It checks that number and repeats the shuffle whenever you open this link.</p>
           <p>Each person gets a score based on their name and the original link or Facebook post number. <span class="windowInputs">The full list of names, the time window and the random number also go into every score.</span> The lowest score goes first.</p>
           <small id="proof"></small>
           <details id="math">
             <summary>See the scores</summary>
-            <p>We use a calculation called <a href="https://en.wikipedia.org/wiki/SHA-2" target="_blank" rel="noopener noreferrer">SHA-256</a> to turn the draw details into a score for each name. The same details always produce the same scores. The letters a through f stand for the numbers 10 through 15.</p>
+            <p>A calculation called <a href="https://en.wikipedia.org/wiki/SHA-2" target="_blank" rel="noopener noreferrer">SHA-256</a> turns the draw details into a score for each name. The same details always produce the same scores. The letters a through f stand for the numbers 10 through 15.</p>
             <ol id="scores"></ol>
           </details>
         </details>
         <a href="./" class="new">Start a new draw</a>
       </div>
-      <div class="foot" id="beforeNote">Before you draw, agree on the names and time. Use initials if you’d rather keep last names private.</div>
       <div class="foot" id="receiptNote">The result link keeps the original link, names and five-minute window. Open it tomorrow and you’ll still see the same pick.</div>
     </section>
   </div>
@@ -99,7 +97,7 @@
     <p>It ties the draw to your post. Two giveaways with the same people can have different results. NoReroll doesn’t open your post or read your comments.</p>
   </details>
   <details><summary>What changes every five minutes?</summary>
-    <p>We use a public random number from the start of each five-minute window. For example, draws at 2:01 and 2:04 use the 2:00 number. At 2:05, a new draw can give a different result.</p>
+    <p>Each draw uses a public random number from the start of its five-minute window. For example, draws at 2:01 and 2:04 use the 2:00 number. At 2:05, a new draw can give a different result.</p>
     <p>The organizer’s clock sets the window. Decide on the time and names in advance. A receipt lets you check those details, but it can’t tell you if someone tried other draws.</p>
   </details>
   <details><summary>What if two people have the same name?</summary>
@@ -108,6 +106,31 @@
   <details><summary>Who can see the names?</summary>
     <p>Names stay in your browser until you share the result link. Anyone who gets that link can read the list, even outside a private group. Use names and links you’re comfortable sharing.</p>
   </details>
+</dialog>
+<dialog id="cleaner" aria-labelledby="cleanTitle">
+  <div class="row"><h2 id="cleanTitle">Clean up list</h2><button id="cancelClean">Cancel</button></div>
+  <fieldset id="filters" aria-label="List and filters">
+    <div class="filterInputs">
+      <label>Original list
+        <textarea id="rawList" placeholder="Paste here, one entry per line" spellcheck="false"></textarea>
+      </label>
+      <label>Words or phrases to remove
+        <textarea id="terms" aria-describedby="termHelp" placeholder="Separate with commas or new lines" spellcheck="false"></textarea>
+      </label>
+    </div>
+    <small id="termHelp">Separate terms with commas or new lines. “Interested” matches “I’m interested!” but skips “uninterested”.</small>
+    <div class="options">
+      <label class="option"><input type="checkbox" id="contains" checked> Match whole words anywhere in a line</label>
+      <label class="option"><input type="checkbox" id="skipTimes" checked> Remove dates, times and separators</label>
+    </div>
+  </fieldset>
+  <div id="checkList">
+    <div class="columns">
+      <section><h3 id="keptTitle">Keeping</h3><ul id="kept" aria-labelledby="keptTitle"></ul></section>
+      <section><h3 id="removedTitle">Filtered out</h3><small class="groupHint">Open a term to review or restore individual lines.</small><ul id="removed" aria-labelledby="removedTitle"></ul></section>
+    </div>
+    <div class="row"><p id="cleanNotice" role="status"></p><button class="primary" id="applyClean">Use list</button></div>
+  </div>
 </dialog>
 </body>
 </html>

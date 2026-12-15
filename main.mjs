@@ -1,5 +1,6 @@
 import { sourceId, roster, pack, unpack, rank, windowStart } from './draw.mjs';
 import { endpoint, fetchSeed, roundAt } from './beacon.mjs';
+import { setupCleaner } from './cleaner.mjs';
 const describe = id => /^\d+$/.test(id) ? 'Facebook post ' + id : id;
 
 const el = id => document.getElementById(id);
@@ -61,7 +62,7 @@ function review() {
     el('count').textContent = names.length + (names.length === 1 ? ' person' : ' people');
     note.className = repeats.length ? 'warning' : '';
     note.textContent = repeats.length
-      ? 'We counted ' + repeats.join(', ') + ' only once. If these are different people, add initials or nicknames.'
+      ? 'Repeated names count once (' + repeats.join(', ') + '). If these are different people, add initials or nicknames.'
       : 'Add at least two names. Repeated names count once.';
   } catch (error) {
     note.className = 'warning';
@@ -71,6 +72,7 @@ function review() {
   }
 }
 form.oninput = review;
+setupCleaner(el('names'), review);
 
 async function show(draw, scroll, attempt = 0) {
   const current = ++revision;
@@ -95,7 +97,7 @@ async function show(draw, scroll, attempt = 0) {
       seed = await fetchSeed(round, attempt);
     } catch {
       if (current !== revision) return;
-      el('wait').textContent = 'We couldn’t check the public number for ' + formatTime(start) + '. Trying again with the same draw…';
+      el('wait').textContent = 'Your browser couldn’t verify the public number for ' + formatTime(start) + '. Trying again with the same draw…';
       retryTimer = setTimeout(() => show(draw, false, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
       return;
     }

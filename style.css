@@ -49,7 +49,7 @@ main:has(#form[hidden]){margin:24px auto}
 #technical a{color:var(--green);text-underline-offset:3px}
 #math{margin-top:12px;background:#ffffff85;padding:12px;border-radius:10px}
 #math ol{margin-bottom:0}
-#result[hidden] ~ #receiptNote,#result:not([hidden]) ~ #beforeNote{display:none}
+#result[hidden] ~ #receiptNote{display:none}
 #guide details{border-top:1px solid var(--line);padding:12px 0;margin:0;font-size:15px}
 #guide details p{margin:8px 0;color:var(--soft)}
 #guide li+li{margin-top:8px}
@@ -97,3 +97,39 @@ dialog::backdrop{background:#14392d66}
 .legacy .foot,.legacy .windowInputs{display:none}
 .tip{margin-top:8px;color:var(--green)}
 .tip p{color:var(--soft);margin:8px 0}
+#count{margin-left:5px}
+#clean,#cleaner button:not(.primary){font-size:14px;color:var(--green);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+#cleaner{width:840px;max-width:94vw;max-height:92dvh;padding:24px}
+#cleaner h2,#cleaner .primary{margin:0}
+#cleaner button{float:none;font-size:16px}
+#cleaner p{font-size:15px;color:var(--soft)}
+#filters{border:0;padding:0;margin:16px 0;min-width:0}
+.filterInputs,.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cleaner textarea{height:clamp(82px,15dvh,135px);font-weight:400}
+.options{display:flex;flex-wrap:wrap;column-gap:22px}
+#cleaner .option{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-top:10px}
+#cleaner input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--green);flex-shrink:0}
+#checkList .row{gap:12px;margin-top:12px}
+#cleaner #applyClean{width:auto;flex-shrink:0}
+.columns section{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.columns h3{font-size:15px;padding:10px 12px;background:#e0efe4;margin:0}
+.columns section+section h3{background:#f8eddf}
+.columns ul{list-style:none;overflow:auto;max-height:clamp(130px,92dvh - 440px,40dvh);padding:0;margin:0}
+.cleanEntry{padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:14px;overflow-wrap:anywhere}
+#removed details{margin:0}
+#removed summary{padding:12px;overflow-wrap:anywhere}
+#removed summary b{margin-left:8px;font-size:13px;color:var(--soft);font-weight:500}
+#removed .cleanEntry{background:#fffaf4;border-top:1px solid var(--line)}
+.columns .groupHint{padding:5px 12px}
+.columns li+li{border-top:1px solid var(--line)}
+.columns li span{flex:1}
+.columns small{margin-top:2px}
+.columns li button{flex-shrink:0}
+#cleaner #cleanNotice{margin:12px 0;font-size:14px}
+#cleaner #cleanNotice.warning{color:#953910}
+@media(max-width:600px){
+  #cleaner{padding:16px}
+  .columns,.filterInputs{grid-template-columns:1fr}
+  #cleaner textarea{height:72px}
+  .columns ul{max-height:24dvh}
+}

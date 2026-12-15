@@ -4,6 +4,10 @@ A client-side name picker for giveaways and shared decisions. Paste a link to a 
 
 The live counter measures the full result URL after normalization and encoding. New draws show a warning at 1,800 characters and allow up to 2,000 characters to make sharing easier. Existing longer receipts still open.
 
+## Cleaning up pasted lists
+
+Choose **Clean up list** to review copied text. The kept and filtered lists update as you type. The default phrases are Reply, Like, Share, Edited and Interested. Filtered terms appear once with a count. Open a term to see the original lines. Add your own phrases separated by commas or new lines. Filters match whole words and phrases anywhere in a line by default. Uncheck that option to match entire lines only. Use **Add back** for a filtered name or **Edit** to give a duplicate a distinct nickname. Manual changes survive filter edits but reset when you change the original text. **Use list** replaces the names in the picker. Cancel leaves them untouched.
+
 ## Checking a draw
 
 Compare the receipt’s source, five-minute window and full list with what the group agreed on. Anyone can open the link and recompute the scores. Agree on eligibility and spelling before running the draw. The current round is public. Anyone can preview results, change inputs, select another window or change their clock. The signature authenticates the public round only. There is no proof of when the list was finalized or how many draws were attempted.

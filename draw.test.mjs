@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sourceId, roster, rank, pack, unpack, windowStart } from './draw.mjs';
 import { roundAt, verify } from './beacon.mjs';
+import { classify, defaults, filterLines } from './cleaner.mjs';
+
+test('optional cleanup keeps original lines and explains matching, time and duplicate filters',()=>{
+  const variants = filterLines("I'm interested!\nI’m interested\nIM INTERESTED.\nVery (interested) please\nuninterested\nLikely\nAnn",defaults,true,true);
+  assert.deepEqual(classify(variants).kept.map(e=>e.name),['uninterested','Likely','Ann']);
+  const rows = filterLines("Ann\n&#x20;·\nYesterday at 2:30 PM\nI'm interested!\nReply\nAnn!\nAnn Marie\nJo\n2h",defaults,true,true);
+  const {kept,removed} = classify(rows);
+  assert.deepEqual(kept.map(e=>e.name),['Ann','Ann Marie','Jo']);
+  assert.equal(removed.length,6);
+  assert.equal(removed[3].row.raw,'Reply');
+  assert.equal(removed[4].reason,'Duplicate of Ann');
+  const list = 'Ann\nAnn Marie\nAnnie';
+  assert.equal(classify(filterLines(list,'ann',false,false)).kept.length,2);
+  assert.deepEqual(classify(filterLines(list,'ann',true,false)).kept.map(e=>e.name),['Annie']);
+});
 
 const start = 1692803367000 + 1000011 * 3000;
 const beacon = {round:1000012,signature:'8f3a8521058b7b7084e1ad48aeebe482e5a3797202c8cd5588b002025f7895cb2432c094011544dc37155595755635c0'};
