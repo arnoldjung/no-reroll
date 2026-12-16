@@ -80,6 +80,16 @@ ol{padding-left:25px}
 code{display:block;color:var(--soft);margin-bottom:10px}
 footer{text-align:center;color:var(--soft);font-size:13px;margin:36px auto}
 footer span{margin:0 7px}
+#siteStats{text-decoration:underline;text-underline-offset:2px}
+#statsDialog{width:480px;padding:clamp(16px,4vw,28px)}
+#statsDialog h2{margin:0}
+#statsDialog table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+#statsDialog th,#statsDialog td{padding:11px 6px;border-bottom:1px solid var(--line)}
+#statsDialog th:first-child{text-align:left}
+#statsDialog thead{background:#e0efe4}
+#statsDialog tbody th{font-weight:500}
+#statsDialog td{font-weight:700}
+#statsText{font-size:14px;color:var(--soft)}
 a{color:inherit}
 dialog{max-width:min(480px,95vw);color:inherit}
 dialog button{float:right;font-size:24px}

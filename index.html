@@ -6,7 +6,8 @@
   <meta name="referrer" content="no-referrer">
   <title>NoReroll · Random name picker</title>
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.mjs"></script>
+  <meta name="goatcounter-site" content="hodamofodor">
+  <script type="module" src="app.mjs?v=metrics3"></script>
 </head>
 <body>
 <header>
@@ -69,6 +70,7 @@
         </details>
         <p id="meta"></p>
         <small id="when"></small>
+        <small id="receiptVisitors" hidden></small>
         <button id="replay" hidden>Check this draw again</button>
         <div class="sourceBlock"><strong>For:</strong> <bdi id="source"></bdi></div>
         <button id="copy" class="primary">Copy result link</button>
@@ -92,7 +94,24 @@
     </section>
   </div>
 </main>
-<footer>Runs in your browser <span>·</span> <a href="https://github.com/arnoldjung/no-reroll">Source on GitHub ↗</a></footer>
+<footer>Runs in your browser <span>·</span> <button id="siteStats" aria-haspopup="dialog">Site stats</button> <span>·</span> <a href="https://github.com/arnoldjung/no-reroll">Source on GitHub ↗</a>
+</footer>
+<dialog id="statsDialog" aria-labelledby="statsTitle">
+  <form method="dialog"><button aria-label="Close stats">×</button></form>
+  <h2 id="statsTitle">Site stats</h2>
+  <p>How many visitors used NoReroll?</p>
+  <table>
+    <thead><tr><th scope="col">Visitors</th><th scope="col">Last 30 days</th><th scope="col">All time</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">All visitors</th><td>—</td><td>—</td></tr>
+      <tr><th scope="row">Picked a name</th><td>—</td><td>—</td></tr>
+      <tr><th scope="row">Opened a receipt</th><td>—</td><td>—</td></tr>
+      <tr><th scope="row">Checked a past draw</th><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <p id="statsText" role="status"></p>
+  <small><a href="https://www.goatcounter.com/help/privacy" rel="noreferrer" target="_blank">GoatCounter</a> groups visits using hashes of the post and draw. Names and full links aren’t sent.</small>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2 id="guideTitle">How it works</h2>

@@ -14,7 +14,7 @@ Choose **Check this draw again** on the receipt to fill in the original details,
 
 Compare the receipt’s source, five-minute window and full list with what the group agreed on. Anyone can open the link and recompute the scores. Agree on eligibility and spelling before running the draw. The current round is public. Anyone can preview results, change inputs, select another window or change their clock. The signature authenticates the public round only. There is no proof of when the list was finalized or how many draws were attempted.
 
-Anyone with the result link can see the names and normalized post address, including the group name or number for new Facebook group receipts. Older Facebook receipts can be replayed using the saved post number alone. They display the full address only when the group is known. The legacyGroups table in main.mjs is public and affects display only. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
+Anyone with the result link can see the names and normalized post address, including the group name or number for new Facebook group receipts. Older Facebook receipts display and replay using the saved post number alone. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
 
 ## Algorithm v2
 
@@ -23,6 +23,14 @@ Anyone with the result link can see the names and normalized post address, inclu
 3. Floor the device clock to a five-minute boundary in Unix milliseconds. Use quicknet round 1 + (start - 1692803367000) / 3000. Verify the BLS signature over the SHA-256 digest of the big-endian 64-bit round using the pinned public key. Retry that same round if unavailable. The seed is SHA-256 of the signature bytes.
 4. Hash the UTF-8 JSON array [2, sourceId, sortedNameKeys, start, seed] using SHA-256. Each score is SHA-256 of the UTF-8 JSON array [drawHash, nameKey]. Use compact JSON, lowercase hexadecimal digests and ascending score order. Lowest wins.
 5. Share the unpadded base64url encoding of UTF-8 JSON [2, sourceId, names, start]. For Facebook group posts, append a period and the group identifier to the fragment to display the permalink. This suffix is separate from the scoring inputs. Opening a receipt reuses its original round. Older v1 links still use independent scores without public randomness and are labeled as legacy.
+
+## Optional visitor statistics
+
+Set the public GoatCounter site code in the `goatcounter-site` meta tag in index.html. Leave it empty to disable analytics. Enable [visitor counts](https://www.goatcounter.com/help/visitor-counter) in GoatCounter settings for the **Site stats** dialog and per-receipt visitor counts. This allows public counter lookups for known paths. The dashboard can stay private. Counts may lag by four hours.
+
+Only the production GitHub Pages origin sends counts. The picker and receipt use fixed paths. Opening a receipt records two additional events, one for the hashed source and one for the hashed ranking. This keeps separate draws on the same post distinct. Draw completions, replays and successful link copies have separate events. The public table shows visitors by activity for the last 30 calendar days (UTC) and all time. Repeated actions by the same visitor may count once.
+
+Analytics requests omit the receipt link, participant list, referrer and raw source. Someone who knows a post address can compute its hash. The browser still contacts GoatCounter directly, so the service sees normal network metadata. Do Not Track and Global Privacy Control disable counting.
 
 ## Development
 

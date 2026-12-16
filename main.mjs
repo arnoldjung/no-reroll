@@ -1,10 +1,9 @@
 import { sourceId, roster, pack, unpack, rank, windowStart } from './draw.mjs';
 import { endpoint, fetchSeed, roundAt } from './beacon.mjs';
 import { setupCleaner } from './cleaner.mjs';
+import { count, receiptStats } from './metrics.mjs';
 const describe = id => /^\d+$/.test(id) ? 'Facebook post ' + id : id;
 
-// Earlier receipts omitted the group. Only use confirmed post/group pairs for display.
-const legacyGroups = new Map([['2614430102398270', '540142713160363']]);
 let replaySource;
 function inputId(input) {
   if (past.checked && input === replaySource?.display) return replaySource.id;
@@ -142,7 +141,7 @@ function review() {
 form.oninput = review;
 setupCleaner(el('names'), review);
 
-async function show(draw, token, scroll, attempt = 0) {
+async function show(draw, token, scroll, metric, attempt = 0) {
   const current = ++revision;
   const [version,id,names,start] = draw;
   if (!crypto.subtle) throw Error('Open this page over HTTPS or localhost to calculate scores.');
@@ -165,7 +164,7 @@ async function show(draw, token, scroll, attempt = 0) {
     } catch {
       if (current !== revision) return;
       el('wait').textContent = 'Your browser couldn’t verify the public number for ' + formatTime(start) + '. Trying again with the same draw…';
-      retryTimer = setTimeout(() => show(draw, token, false, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
+      retryTimer = setTimeout(() => show(draw, token, false, metric, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
       return;
     }
     if (current !== revision) return;
@@ -198,7 +197,7 @@ async function show(draw, token, scroll, attempt = 0) {
   }));
   el('meta').textContent = names.length + ' people';
   const group = splitReceipt(token)[1];
-  const source = sourceAddress(id, group ?? legacyGroups.get(id));
+  const source = sourceAddress(id, group);
   el('source').textContent = source || describe(id);
   el('replay').onclick = () => {
     replaySource = !group && /^\d+$/.test(id) ? {id, display:source || describe(id)} : null;
@@ -221,6 +220,8 @@ async function show(draw, token, scroll, attempt = 0) {
   el('state').textContent = 'COMPLETE';
   el('empty').hidden = true;
   el('result').hidden = false;
+  count(metric, id).catch(() => {});
+  receiptStats(scores, metric === '/receipt').catch(() => {});
   if (scroll) el('winner').focus({preventScroll:true});
   if (scroll && matchMedia('(max-width:740px)').matches) ticket.scrollIntoView({block:'start'});
 }
@@ -235,7 +236,7 @@ form.onsubmit = async event => {
     const draw = [2,id,names,selectedWindow()];
     const token = receiptToken(draw,el('url').value);
     if (!checkLength(token)) return;
-    await show(draw, token, true);
+    await show(draw, token, true, past.checked ? 'draw-replayed' : 'draw-completed');
   } catch (error) {
     el('error').textContent = error.message;
   }
@@ -245,6 +246,7 @@ el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
     el('copy').textContent = 'Link copied';
+    count('link-copied');
   } catch {
     el('copy').textContent = 'Copy the selected link below';
     el('manual').hidden = false;
@@ -256,7 +258,10 @@ el('copy').onclick = async () => {
 async function openLink() {
   reset();
   form.hidden = false;
-  if (!location.hash) return review();
+  if (!location.hash) {
+    count('/picker');
+    return review();
+  }
   let draw;
   const token = location.hash.slice(1);
   try {
@@ -271,7 +276,7 @@ async function openLink() {
     return;
   }
   try {
-    await show(draw, token, false);
+    await show(draw, token, false, '/receipt');
     form.hidden = true;
   } catch (error) {
     el('error').textContent = error.message;

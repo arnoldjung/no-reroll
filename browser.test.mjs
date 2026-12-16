@@ -2,24 +2,42 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pack } from './draw.mjs';
+import { createHash } from 'node:crypto';
 
 const browser = await chromium.launch({args:['--disable-gpu']});
 try {
   const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']});
   const root = 'http://localhost/';
+  const production = 'https://arnoldjung.github.io/no-reroll/';
+  const metrics = [];
+  const stats = [];
+  let unavailable = false;
   const start = 1692803367000 + 1000011 * 3000;
   let requests = 0;
   const files = new Map([['','text/html'],['style.css','text/css'],['app.mjs','text/javascript'],['draw.mjs','text/javascript']]);
   await context.route('**/*', async route=>{
+    const url = new URL(route.request().url());
+    if (url.hostname.endsWith('.goatcounter.com')) {
+      if (url.pathname.startsWith('/counter/')) {
+        stats.push(url);
+        if (unavailable) return route.abort();
+        if (url.pathname === '/counter/draw-replayed.json')
+          return route.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'},json:{count:'0'}});
+        return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{count:url.search?'42':'123'}});
+      }
+      metrics.push({url,headers:route.request().headers()});
+      return route.abort();
+    }
     if (/^https:\/\/api[23]?\.drand\.sh\/v2\/beacons\/quicknet\/rounds\/1000012$/.test(route.request().url())) {
       requests++;
       return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
         round:1000012,signature:'8f3a8521058b7b7084e1ad48aeebe482e5a3797202c8cd5588b002025f7895cb2432c094011544dc37155595755635c0'
       }});
     }
-    const path = route.request().url().slice(root.length).split('#')[0];
+    const path = url.pathname.replace(/^\/(no-reroll\/)?/,'');
     if (!files.has(path)) return route.abort();
-    await route.fulfill({body:await readFile(path || 'index.html'),contentType:files.get(path)+'; charset=utf-8'});
+    const body = await readFile(path || 'index.html','utf8');
+    await route.fulfill({body,contentType:files.get(path)+'; charset=utf-8'});
   });
   const page = await context.newPage();
   page.setDefaultTimeout(3500);
@@ -161,22 +179,12 @@ try {
   assert.equal(await mobile.textContent('#source'),'Facebook post 456');
   assert.equal(await mobile.textContent('#scores'),result);
   await mobile.click('#replay');
+  assert.equal(await mobile.inputValue('#url'),'Facebook post 456');
+  assert.equal(await mobile.textContent('#post'),'Using Facebook post 456');
   await mobile.click('#form button.primary');
   await mobile.waitForSelector('#winner');
   assert.equal(mobile.url(),original);
   assert.equal(await mobile.textContent('#scores'),result);
-  const oldPost = root+'#'+pack([2,'2614430102398270',['A','B'],start]);
-  await mobile.goto(oldPost);
-  await mobile.waitForSelector('#winner');
-  const oldScores = await mobile.textContent('#scores');
-  assert.equal(await mobile.textContent('#source'),'https://www.facebook.com/groups/540142713160363/posts/2614430102398270/');
-  assert.equal(await mobile.locator('.sourceBlock a').count(),0);
-  assert.equal(mobile.url(),oldPost);
-  await mobile.click('#replay');
-  await mobile.click('#form button.primary');
-  await mobile.waitForSelector('#winner');
-  assert.equal(mobile.url(),oldPost);
-  assert.equal(await mobile.textContent('#scores'),oldScores);
   await mobile.goto(original+'.group.alias');
   await mobile.waitForSelector('#winner');
   assert.equal(await mobile.textContent('#source'),'https://www.facebook.com/groups/group.alias/posts/456/');
@@ -218,5 +226,54 @@ try {
   await mobile.waitForSelector('#winner');
   assert.match(await mobile.textContent('#proof'),/Legacy/);
   assert.ok(await mobile.isHidden('#replay'));
+  assert.equal(metrics.length,0);
+  await mobile.click('#siteStats');
+  await mobile.waitForSelector('#statsText:text("four hours")');
+  assert.equal(stats.length,8);
+  assert.equal(metrics.length,0);
+  stats.length = 0;
+  await page.goto(production+'?sensitive=example');
+  await page.fill('#url','https://example.org/private-post');
+  await page.fill('#names','Jane\nSam');
+  await page.click('#form button.primary');
+  await page.waitForSelector('#winner');
+  await page.click('#copy');
+  await mobile.goto(page.url());
+  await mobile.click('#replay');
+  await mobile.click('#form button.primary');
+  await mobile.waitForSelector('#winner');
+  await mobile.waitForLoadState('networkidle');
+  const hashed = 'source-'+createHash('sha256').update('no-reroll:source:v1:https://example.org/private-post').digest('hex');
+  const labels = () => metrics.map(m=>m.url.searchParams.get('p'));
+  const first = labels().find(path=>path.startsWith('result-'));
+  assert.match(first,/^result-[0-9a-f]{64}$/);
+  assert.deepEqual(labels().sort(),['/picker','draw-completed','link-copied','/receipt',hashed,first,'draw-replayed'].sort());
+  await mobile.waitForSelector('#receiptVisitors:text("123 visitors")');
+  assert.ok(stats.every(url=>url.pathname==='/counter/'+first+'.json'));
+  stats.length = 0;
+  await mobile.click('#siteStats');
+  await mobile.waitForSelector('#statsText:text("four hours")');
+  assert.deepEqual(await mobile.locator('#statsDialog td').allTextContents(),['42','123','42','123','42','123','0','0']);
+  assert.equal(stats.length,8);
+  assert.equal(stats.filter(url=>url.searchParams.has('start')).length,4);
+  assert.ok(await mobile.evaluate(()=>document.querySelector('#statsDialog').scrollWidth <= 360));
+  await mobile.keyboard.press('Escape');
+  unavailable = true;
+  await mobile.click('#siteStats');
+  await mobile.waitForSelector('#statsText:text("unavailable")');
+  await mobile.keyboard.press('Escape');
+  await mobile.goto(production+'#'+pack([1,'https://example.org/private-post',['Other','People']]));
+  await mobile.waitForSelector('#winner');
+  await mobile.waitForLoadState('networkidle');
+  assert.equal(labels().filter(label=>label===hashed).length,2);
+  assert.equal(new Set(labels().filter(label=>label.startsWith('result-'))).size,2);
+  assert.ok(await mobile.isHidden('#receiptVisitors'));
+  for (const {url,headers} of metrics) {
+    assert.equal(url.origin,'https://hodamofodor.goatcounter.com');
+    assert.equal(url.pathname,'/count');
+    assert.equal(headers.referer,undefined);
+    assert.equal(headers.cookie,undefined);
+    assert.deepEqual([...url.searchParams.keys()],url.searchParams.get('p').startsWith('/') ? ['p','rnd'] : ['p','e','rnd']);
+  }
   console.log('Desktop draw, signed round, clipboard, mobile replay and legacy links passed.');
 } finally { await browser.close(); }
