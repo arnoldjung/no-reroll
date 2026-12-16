@@ -3,9 +3,18 @@ import { endpoint, fetchSeed, roundAt } from './beacon.mjs';
 import { setupCleaner } from './cleaner.mjs';
 const describe = id => /^\d+$/.test(id) ? 'Facebook post ' + id : id;
 
+// Earlier receipts omitted the group. Only use confirmed post/group pairs for display.
+const legacyGroups = new Map([['2614430102398270', '540142713160363']]);
+let replaySource;
+function inputId(input) {
+  if (past.checked && input === replaySource?.display) return replaySource.id;
+  return sourceId(input);
+}
+
 // Optional Facebook group metadata stays in the fragment, outside the scored draw.
 function receiptToken(draw, input) {
   const token = pack(draw);
+  if (past.checked && input === replaySource?.display) return token;
   if (!/^\d+$/.test(draw[1])) return token;
   const group = new URL(input).pathname.split('/')[2];
   return token + '.' + group;
@@ -108,7 +117,7 @@ function review() {
   let id;
   hint.className = '';
   try {
-    if (input) id = sourceId(input);
+    if (input) id = inputId(input);
     hint.textContent = id ? 'Using ' + describe(id) : 'Use the address of the original post, even if it’s in a private group.';
   } catch (error) {
     hint.className = 'warning';
@@ -188,18 +197,19 @@ async function show(draw, token, scroll, attempt = 0) {
     return item;
   }));
   el('meta').textContent = names.length + ' people';
-  const source = sourceAddress(id, splitReceipt(token)[1]);
+  const group = splitReceipt(token)[1];
+  const source = sourceAddress(id, group ?? legacyGroups.get(id));
   el('source').textContent = source || describe(id);
   el('replay').onclick = () => {
-    el('url').value = source;
+    replaySource = !group && /^\d+$/.test(id) ? {id, display:source || describe(id)} : null;
+    el('url').value = source || describe(id);
     el('names').value = names.join('\n');
     past.checked = true;
     receiptStart = start;
     drawTime.value = localMinute(start);
     form.hidden = false;
     review();
-    if (!source) el('post').textContent = 'Enter the original Facebook post link for post ' + id + '.';
-    (source ? drawTime : el('url')).focus();
+    drawTime.focus();
   };
   el('scores').replaceChildren(...scores.map(({name,hash}) => {
     const item = document.createElement('li');
@@ -219,7 +229,7 @@ form.onsubmit = async event => {
   event.preventDefault();
   reset();
   try {
-    const id = sourceId(el('url').value);
+    const id = inputId(el('url').value);
     const {names} = roster(el('names').value);
     if (names.length < 2) throw Error('Add at least two different names, one per line.');
     const draw = [2,id,names,selectedWindow()];

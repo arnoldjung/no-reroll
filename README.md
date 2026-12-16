@@ -14,7 +14,7 @@ Choose **Check this draw again** on the receipt to fill in the original details,
 
 Compare the receipt’s source, five-minute window and full list with what the group agreed on. Anyone can open the link and recompute the scores. Agree on eligibility and spelling before running the draw. The current round is public. Anyone can preview results, change inputs, select another window or change their clock. The signature authenticates the public round only. There is no proof of when the list was finalized or how many draws were attempted.
 
-Anyone with the result link can see the names and normalized post address, including the group name or number for new Facebook group receipts. Older Facebook receipts show only the post number. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
+Anyone with the result link can see the names and normalized post address, including the group name or number for new Facebook group receipts. Older Facebook receipts can be replayed using the saved post number alone. They display the full address only when the group is known. The legacyGroups table in main.mjs is public and affects display only. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
 
 ## Algorithm v2
 
