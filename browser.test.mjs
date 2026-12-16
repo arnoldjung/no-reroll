@@ -91,6 +91,9 @@ try {
   await page.click('#copy');
   const link = await page.evaluate(()=>navigator.clipboard.readText());
   assert.equal(link,page.url());
+  assert.equal(await page.textContent('.sourceBlock'),'For: https://www.facebook.com/groups/23/posts/456/');
+  assert.equal(await page.locator('.sourceBlock a').count(),0);
+  assert.equal(link, root+'#'+pack([2,'456',['Chris',"Jo O'Neil",'Maya','Zoë','李明'],start])+'.23');
   assert.equal(count,link.length+' / 2,000 characters');
   const mobile = await context.newPage();
   mobile.setDefaultTimeout(3500);
@@ -108,6 +111,7 @@ try {
   await mobile.click('#cancelClean');
   await mobile.goto(link);
   await mobile.waitForSelector('#winner');
+  assert.equal(await mobile.textContent('#source'),'https://www.facebook.com/groups/23/posts/456/');
   assert.ok(await mobile.isHidden('#places'));
   await mobile.click('#alternates summary');
   const places = await mobile.locator('#places li').allTextContents();
@@ -134,6 +138,35 @@ try {
   assert.equal(await mobile.textContent('#scores'),result);
   assert.ok(await mobile.isHidden('#form'));
   assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=360));
+  await mobile.click('#replay');
+  assert.ok(await mobile.isChecked('#past'));
+  assert.ok(await mobile.isVisible('#drawTime'));
+  assert.equal(await mobile.inputValue('#url'),'https://www.facebook.com/groups/23/posts/456/');
+  const localTime = await mobile.inputValue('#drawTime');
+  assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=360));
+  await mobile.fill('#drawTime','2099-10-20T10:00');
+  await mobile.click('#form button.primary');
+  assert.match(await mobile.textContent('#error'),/already passed/);
+  await mobile.fill('#drawTime','2020-10-20T10:00');
+  await mobile.click('#form button.primary');
+  assert.match(await mobile.textContent('#error'),/on or after/);
+  await mobile.fill('#drawTime',localTime.slice(0,-1)+String(Number(localTime.at(-1))+3));
+  await mobile.click('#form button.primary');
+  await mobile.waitForSelector('#winner');
+  assert.equal(mobile.url(),link);
+  assert.equal(await mobile.textContent('#scores'),result);
+  const original = link.slice(0,link.lastIndexOf('.'));
+  await mobile.goto(original);
+  await mobile.waitForSelector('#winner');
+  assert.equal(await mobile.textContent('#source'),'Facebook post 456');
+  assert.equal(await mobile.textContent('#scores'),result);
+  await mobile.goto(original+'.group.alias');
+  await mobile.waitForSelector('#winner');
+  assert.equal(await mobile.textContent('#source'),'https://www.facebook.com/groups/group.alias/posts/456/');
+  assert.equal(await mobile.textContent('#scores'),result);
+  await mobile.goto(original+'.../bad');
+  await mobile.waitForSelector('#error:not(:empty)');
+  assert.equal(await mobile.locator('#result:visible').count(),0);
   await page.click('.new');
   assert.equal(page.url(),root);
   assert.ok(await page.isHidden('#result'));
@@ -153,7 +186,9 @@ try {
     await page.waitForSelector('#winner');
     await mobile.goto(page.url());
     await mobile.waitForSelector('#winner');
-    assert.equal(await mobile.textContent('#meta'),'2 people · '+url);
+    assert.equal(await mobile.textContent('#meta'),'2 people');
+    assert.equal(await mobile.locator('.sourceBlock a').count(),0);
+    assert.equal(await mobile.textContent('.sourceBlock'),'For: '+url);
     assert.equal(await mobile.textContent('#scores'),await page.textContent('#scores'));
   }
   assert.ok(requests >= 7);
@@ -165,5 +200,6 @@ try {
   await mobile.goto(root+'#'+pack([1,'123',['A','B']]));
   await mobile.waitForSelector('#winner');
   assert.match(await mobile.textContent('#proof'),/Legacy/);
+  assert.ok(await mobile.isHidden('#replay'));
   console.log('Desktop draw, signed round, clipboard, mobile replay and legacy links passed.');
 } finally { await browser.close(); }

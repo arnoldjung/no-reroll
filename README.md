@@ -10,9 +10,11 @@ Choose **Clean up list** to review copied text. The kept and filtered lists upda
 
 ## Checking a draw
 
+Choose **Check this draw again** on the receipt to fill in the original details, or select **Check a past draw** on the picker and enter them yourself. Use the time shown on the receipt in your own time zone. A time like 2:03 uses the 2:00 window. The earliest available full window is August 23, 2023 at 15:10 UTC. New draws still use the current time by default.
+
 Compare the receipt’s source, five-minute window and full list with what the group agreed on. Anyone can open the link and recompute the scores. Agree on eligibility and spelling before running the draw. The current round is public. Anyone can preview results, change inputs, select another window or change their clock. The signature authenticates the public round only. There is no proof of when the list was finalized or how many draws were attempted.
 
-The link carries the normalized URL or Facebook group post ID and display names in its URL fragment. They are readable by anyone with the link. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
+Anyone with the result link can see the names and normalized post address, including the group name or number for new Facebook group receipts. Older Facebook receipts show only the post number. Avoid links with private tokens or confidential query values. Use distinct nicknames if privacy matters. The browser requests a signed round from drand. Names and source are never sent to drand. Links may remain in browser history.
 
 ## Algorithm v2
 
@@ -20,7 +22,7 @@ The link carries the normalized URL or Facebook group post ID and display names 
 2. Apply Unicode NFKC, remove default-ignorable characters, collapse whitespace and compose accents. Strip punctuation, spaces and modifier apostrophes for the scoring key, lowercase it and apply NFC. Keep the first display spelling for each key. Review collisions such as “Ann Marie” and “Annmarie”. Accents, similar-looking letters in different alphabets and alternative spellings can still produce different scores.
 3. Floor the device clock to a five-minute boundary in Unix milliseconds. Use quicknet round 1 + (start - 1692803367000) / 3000. Verify the BLS signature over the SHA-256 digest of the big-endian 64-bit round using the pinned public key. Retry that same round if unavailable. The seed is SHA-256 of the signature bytes.
 4. Hash the UTF-8 JSON array [2, sourceId, sortedNameKeys, start, seed] using SHA-256. Each score is SHA-256 of the UTF-8 JSON array [drawHash, nameKey]. Use compact JSON, lowercase hexadecimal digests and ascending score order. Lowest wins.
-5. Share the unpadded base64url encoding of UTF-8 JSON [2, sourceId, names, start]. Opening a receipt reuses its original round. Older v1 links still use independent scores without public randomness and are labeled as legacy.
+5. Share the unpadded base64url encoding of UTF-8 JSON [2, sourceId, names, start]. For Facebook group posts, append a period and the group identifier to the fragment to display the permalink. This suffix is separate from the scoring inputs. Opening a receipt reuses its original round. Older v1 links still use independent scores without public randomness and are labeled as legacy.
 
 ## Development
 

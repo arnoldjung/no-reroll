@@ -3,6 +3,24 @@ import { endpoint, fetchSeed, roundAt } from './beacon.mjs';
 import { setupCleaner } from './cleaner.mjs';
 const describe = id => /^\d+$/.test(id) ? 'Facebook post ' + id : id;
 
+// Optional Facebook group metadata stays in the fragment, outside the scored draw.
+function receiptToken(draw, input) {
+  const token = pack(draw);
+  if (!/^\d+$/.test(draw[1])) return token;
+  const group = new URL(input).pathname.split('/')[2];
+  return token + '.' + group;
+}
+
+function splitReceipt(token) {
+  const dot = token.indexOf('.');
+  return dot < 0 ? [token, null] : [token.slice(0,dot), token.slice(dot+1)];
+}
+
+function sourceAddress(id, group) {
+  if (/^\d+$/.test(id) && !group) return '';
+  return group ? 'https://www.facebook.com/groups/' + group + '/posts/' + id + '/' : id;
+}
+
 const el = id => document.getElementById(id);
 const form = el('form');
 const ticket = document.querySelector('.ticket');
@@ -12,6 +30,46 @@ const formatTime = start => new Date(start).toLocaleString(undefined, {
   month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
 });
 el('help').onclick = () => el('guide').showModal();
+
+const past = el('past');
+const drawTime = el('drawTime');
+const firstWindow = 1692803400000;
+function localMinute(ms) {
+  return new Date(ms - new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+drawTime.min = localMinute(firstWindow);
+// A prefilled receipt retains its exact instant even during a repeated DST hour.
+let receiptStart;
+drawTime.oninput = () => { receiptStart = undefined; };
+function selectedWindow() {
+  const now = Date.now();
+  if (!past.checked) return windowStart(now);
+  const ms = receiptStart ?? new Date(drawTime.value).getTime();
+  if (!Number.isFinite(ms) || localMinute(ms) !== drawTime.value)
+    throw Error('Enter a valid date and time in your local time zone.');
+  if (ms > now) throw Error('Choose a time that has already passed.');
+  if (ms < firstWindow) throw Error('Choose a time on or after ' + formatTime(firstWindow) + '.');
+  return windowStart(ms);
+}
+
+function reviewTime() {
+  el('timeFields').hidden = !past.checked;
+  el('action').textContent = past.checked ? 'Check result' : 'Pick a name at random';
+  const hint = el('timeHint');
+  hint.className = '';
+  if (!past.checked) return;
+  drawTime.max = localMinute(Date.now());
+  if (!drawTime.value && !drawTime.validity.badInput) {
+    hint.textContent = 'Use your local time. The time rounds down to the nearest five minutes.';
+    return;
+  }
+  try {
+    hint.textContent = 'Using the five-minute window starting ' + formatTime(selectedWindow());
+  } catch (error) {
+    hint.className = 'warning';
+    hint.textContent = error.message;
+  }
+}
 
 function reset() {
   revision++;
@@ -43,6 +101,7 @@ function checkLength(token) {
 
 function review() {
   reset();
+  reviewTime();
   if (location.hash) history.replaceState(null, '', location.pathname);
   const input = el('url').value;
   const hint = el('post');
@@ -58,7 +117,7 @@ function review() {
   const note = el('note');
   try {
     const {names, repeats} = roster(el('names').value);
-    checkLength(id && pack([2,id,names,windowStart(Date.now())]));
+    checkLength(id && receiptToken([2,id,names,windowStart(Date.now())],input));
     el('count').textContent = names.length + (names.length === 1 ? ' person' : ' people');
     note.className = repeats.length ? 'warning' : '';
     note.textContent = repeats.length
@@ -74,16 +133,15 @@ function review() {
 form.oninput = review;
 setupCleaner(el('names'), review);
 
-async function show(draw, scroll, attempt = 0) {
+async function show(draw, token, scroll, attempt = 0) {
   const current = ++revision;
   const [version,id,names,start] = draw;
-  const token = pack(draw);
-  if (token.length > 16000) throw Error('This list is too long to share. Shorten the names.');
   if (!crypto.subtle) throw Error('Open this page over HTTPS or localhost to calculate scores.');
   history.replaceState(null, '', '#' + token);
   form.hidden = true;
   el('empty').hidden = true;
   const proof = el('proof');
+  el('replay').hidden = version !== 2;
   ticket.classList.toggle('legacy', version === 1);
   proof.textContent = 'Legacy draw · No public randomness';
   el('when').textContent = 'Earlier version · This draw used only the link and names.';
@@ -98,7 +156,7 @@ async function show(draw, scroll, attempt = 0) {
     } catch {
       if (current !== revision) return;
       el('wait').textContent = 'Your browser couldn’t verify the public number for ' + formatTime(start) + '. Trying again with the same draw…';
-      retryTimer = setTimeout(() => show(draw, false, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
+      retryTimer = setTimeout(() => show(draw, token, false, attempt + 1), Math.min(30000, 2500 * (attempt + 1)));
       return;
     }
     if (current !== revision) return;
@@ -129,7 +187,20 @@ async function show(draw, scroll, attempt = 0) {
     item.append(place, name);
     return item;
   }));
-  el('meta').textContent = names.length + ' people · ' + describe(id);
+  el('meta').textContent = names.length + ' people';
+  const source = sourceAddress(id, splitReceipt(token)[1]);
+  el('source').textContent = source || describe(id);
+  el('replay').onclick = () => {
+    el('url').value = source;
+    el('names').value = names.join('\n');
+    past.checked = true;
+    receiptStart = start;
+    drawTime.value = localMinute(start);
+    form.hidden = false;
+    review();
+    if (!source) el('post').textContent = 'Enter the original Facebook post link for post ' + id + '.';
+    (source ? drawTime : el('url')).focus();
+  };
   el('scores').replaceChildren(...scores.map(({name,hash}) => {
     const item = document.createElement('li');
     const code = document.createElement('code');
@@ -151,9 +222,10 @@ form.onsubmit = async event => {
     const id = sourceId(el('url').value);
     const {names} = roster(el('names').value);
     if (names.length < 2) throw Error('Add at least two different names, one per line.');
-    const draw = [2,id,names,windowStart(Date.now())];
-    if (!checkLength(pack(draw))) return;
-    await show(draw, true);
+    const draw = [2,id,names,selectedWindow()];
+    const token = receiptToken(draw,el('url').value);
+    if (!checkLength(token)) return;
+    await show(draw, token, true);
   } catch (error) {
     el('error').textContent = error.message;
   }
@@ -176,13 +248,20 @@ async function openLink() {
   form.hidden = false;
   if (!location.hash) return review();
   let draw;
-  try { draw = unpack(location.hash.slice(1)); }
+  const token = location.hash.slice(1);
+  try {
+    const [data,group] = splitReceipt(token);
+    draw = unpack(data);
+    if (group !== null) {
+      if (!/^\d+$/.test(draw[1]) || !/^[\w.-]+$/.test(group) || group === '.' || group === '..' || token.length > linkLimit) throw Error();
+    }
+  }
   catch {
     el('error').textContent = 'This result link doesn’t work. Ask the person who shared it to copy the full link again.';
     return;
   }
   try {
-    await show(draw, false);
+    await show(draw, token, false);
     form.hidden = true;
   } catch (error) {
     el('error').textContent = error.message;

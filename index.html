@@ -31,12 +31,18 @@
       <div class="row"><label for="names">Names <span id="count">0 people</span></label><button id="clean" type="button" aria-haspopup="dialog">Clean up list</button></div>
       <textarea id="names" placeholder="Enter or paste one name per line" maxlength="12000" spellcheck="false" aria-describedby="note"></textarea>
       <small id="note">You’ll need at least two names. Each name counts once.</small>
+      <label class="pastOption"><input id="past" type="checkbox" aria-controls="timeFields"> Check a past draw</label>
+      <div id="timeFields" hidden>
+        <label for="drawTime">Date and time on the receipt</label>
+        <input type="datetime-local" id="drawTime" aria-describedby="timeHint">
+        <small id="timeHint" role="status"></small>
+      </div>
       <div id="length">
         <div class="row"><span>Share link length</span><span id="characters"></span></div>
         <small id="lengthHint" role="status"></small>
       </div>
       <p role="alert" id="error"></p>
-      <button class="primary" type="submit" aria-describedby="length">Pick a name at random <span>→</span></button>
+      <button class="primary" type="submit" aria-describedby="length"><span id="action">Pick a name at random</span> <span>→</span></button>
     </form>
     <section class="ticket" aria-label="Draw result">
       <div class="row stub"><b>DRAW RECEIPT</b><span id="state">PENDING</span></div>
@@ -63,6 +69,8 @@
         </details>
         <p id="meta"></p>
         <small id="when"></small>
+        <button id="replay" hidden>Check this draw again</button>
+        <div class="sourceBlock"><strong>For:</strong> <bdi id="source"></bdi></div>
         <button id="copy" class="primary">Copy result link</button>
         <input readonly hidden id="manual" aria-label="Result link">
         <small id="privacy">Anyone with this link can read the names and see the web address or Facebook post number.</small>
@@ -98,7 +106,8 @@
   </details>
   <details><summary>What changes every five minutes?</summary>
     <p>For example, if you draw at 2:03 and try again at 2:04, both draws use the random number published at 2:00. At 2:05, the next draw uses a new number and may pick someone else.</p>
-    <p>The time comes from the organizer’s device. The receipt shows which five-minute window the draw used, but it can’t tell you whether the organizer tried other draws.</p>
+    <p>To check a result, choose <strong>Check a past draw</strong> and enter the link, names and time shown on the receipt. Times appear in your local time zone.</p>
+    <p>New draws use the device clock. Anyone can select a past time, so the receipt shows which window was used, not when someone first ran the draw.</p>
   </details>
   <details><summary>What if two people have the same name?</summary>
     <p>Use a last initial or nickname to tell them apart. NoReroll treats “Anne-Marie” and “ANNE MARIE” as one name, but counts “José” and “Jose” separately.</p>

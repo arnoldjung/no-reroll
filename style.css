@@ -30,7 +30,12 @@ small{display:block;margin-top:7px;color:var(--soft);font-size:13px}
 #error:empty{display:none}
 .primary{width:100%;margin-top:24px;padding:13px 18px;border-radius:10px;background:var(--green);color:white}
 .primary:hover{background:#124939}
-.primary span{font-size:24px;line-height:1}
+.primary span:last-child{font-size:24px;line-height:1}
+.pastOption{display:flex;align-items:center;gap:9px;margin-top:16px;cursor:pointer}
+#past{width:18px;height:18px;margin:0;accent-color:var(--green)}
+#timeFields{margin-top:10px;padding:12px;background:var(--paper);border-radius:10px}
+#drawTime{min-width:0;background:white}
+#replay{font-size:14px;color:var(--green);text-decoration:underline;text-underline-offset:3px;padding:8px}
 .ticket{background:#e0efe4;border-color:#bfdbca;text-align:center;padding:0;overflow-wrap:anywhere}
 .stub,.foot,#result>b{font:700 12px/1.5 monospace;letter-spacing:1.4px}
 .stub{padding:20px 25px;border-bottom:2px dashed #b3d2bf;position:relative}
@@ -65,6 +70,8 @@ main:has(#form[hidden]){margin:24px auto}
 #places li+li{border-top:1px solid #bfdac8}
 #places b{color:var(--green);font-size:13px}
 #meta{white-space:pre-line;font-size:14px}
+.sourceBlock{margin-top:18px;padding:12px;background:#ffffff80;border-radius:10px;font-size:14px}
+#source{overflow-wrap:anywhere}
 .layout:has(#form[hidden]){display:block;max-width:480px;margin:auto}
 .new{display:inline-block;margin-top:20px;font-size:14px}
 #copy{justify-content:center}
