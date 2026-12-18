@@ -2,8 +2,9 @@
 const site = document.querySelector('meta[name="goatcounter-site"]')?.content.trim() || '';
 const configured = /^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/.test(site);
 const host = 'https://' + site + '.goatcounter.com';
-const tracking = configured && location.origin === 'https://arnoldjung.github.io'
-  && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+const live = configured && location.origin === 'https://arnoldjung.github.io';
+const tracking = live && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+if (live && !tracking) console.debug('GoatCounter skipped due to browser privacy settings.');
 const events = new Set(['draw-completed', 'draw-replayed', 'link-copied']);
 
 async function hash(input) {
@@ -16,9 +17,15 @@ function send(path, event = false) {
   endpoint.searchParams.set('p', path);
   if (event) endpoint.searchParams.set('e', '1');
   endpoint.searchParams.set('rnd', String(Date.now()));
+  // GoatCounter returns 202 for excluded IPs. A 200 can still be filtered as a bot.
   fetch(endpoint, {
-    mode:'no-cors', credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store'
-  }).catch(() => {});
+    mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', keepalive:true
+  }).then(response => {
+    if (response.status === 202) console.debug('GoatCounter excluded the request.');
+    else if (!response.ok) console.debug('GoatCounter returned HTTP', response.status);
+  }).catch(() => {
+    console.debug('GoatCounter request failed.');
+  });
 }
 
 export async function count(label, source) {

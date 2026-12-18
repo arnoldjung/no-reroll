@@ -12,6 +12,7 @@ try {
   const metrics = [];
   const stats = [];
   let unavailable = false;
+  let countStatus = 200;
   const start = 1692803367000 + 1000011 * 3000;
   let requests = 0;
   const files = new Map([['','text/html'],['style.css','text/css'],['app.mjs','text/javascript'],['draw.mjs','text/javascript']]);
@@ -26,7 +27,8 @@ try {
         return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{count:url.search?'42':'123'}});
       }
       metrics.push({url,headers:route.request().headers()});
-      return route.abort();
+      if (!countStatus) return route.abort();
+      return route.fulfill({status:countStatus,headers:{'Access-Control-Allow-Origin':'*'},body:''});
     }
     if (/^https:\/\/api[23]?\.drand\.sh\/v2\/beacons\/quicknet\/rounds\/1000012$/.test(route.request().url())) {
       requests++;
@@ -268,11 +270,26 @@ try {
   assert.equal(labels().filter(label=>label===hashed).length,2);
   assert.equal(new Set(labels().filter(label=>label.startsWith('result-'))).size,2);
   assert.ok(await mobile.isHidden('#receiptVisitors'));
+  const diagnostic = message => page.waitForEvent('console', entry =>
+    entry.type() === 'debug' && entry.text().startsWith('GoatCounter') && entry.text().includes(message));
+  unavailable = false;
+  for (const [code,message] of [[202,'excluded'],[400,'HTTP 400'],[0,'failed']]) {
+    countStatus = code;
+    await Promise.all([diagnostic(message), page.goto(production)]);
+    await page.click('#siteStats');
+    await page.waitForSelector('#statsText:text("four hours")');
+    assert.ok(!(await page.innerText('#statsDialog')).includes(message));
+  }
+  const beforePrivacy = metrics.length;
+  await page.addInitScript(()=>Object.defineProperty(navigator,'doNotTrack',{value:'1'}));
+  await Promise.all([diagnostic('privacy settings'), page.goto(production)]);
+  assert.equal(metrics.length,beforePrivacy);
   for (const {url,headers} of metrics) {
     assert.equal(url.origin,'https://hodamofodor.goatcounter.com');
     assert.equal(url.pathname,'/count');
     assert.equal(headers.referer,undefined);
     assert.equal(headers.cookie,undefined);
+    assert.equal(headers.origin,'https://arnoldjung.github.io');
     assert.deepEqual([...url.searchParams.keys()],url.searchParams.get('p').startsWith('/') ? ['p','rnd'] : ['p','e','rnd']);
   }
   console.log('Desktop draw, signed round, clipboard, mobile replay and legacy links passed.');
