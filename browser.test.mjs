@@ -281,16 +281,33 @@ try {
     assert.ok(!(await page.innerText('#statsDialog')).includes(message));
   }
   const beforePrivacy = metrics.length;
-  await page.addInitScript(()=>Object.defineProperty(navigator,'doNotTrack',{value:'1'}));
-  await Promise.all([diagnostic('privacy settings'), page.goto(production)]);
-  assert.equal(metrics.length,beforePrivacy);
-  for (const {url,headers} of metrics) {
+  countStatus = 200;
+  for (const [key,value] of [['doNotTrack','1'],['globalPrivacyControl',true]]) {
+    const privatePage = await context.newPage();
+    await privatePage.addInitScript(([key,value])=>Object.defineProperty(navigator,key,{value}),[key,value]);
+    const offset = metrics.length;
+    const reads = stats.length;
+    await privatePage.goto(production+'?sensitive=example');
+    await privatePage.fill('#url','https://example.org/private-post');
+    await privatePage.fill('#names','Jane\nSam');
+    await privatePage.click('#form button.primary');
+    await privatePage.waitForSelector('#winner');
+    await privatePage.click('#copy');
+    await privatePage.reload();
+    await privatePage.waitForSelector('#winner');
+    await privatePage.waitForLoadState('networkidle');
+    assert.deepEqual(labels().slice(offset),['/picker','/receipt']);
+    assert.equal(stats.length,reads);
+    await privatePage.close();
+  }
+  for (const [i,{url,headers}] of metrics.entries()) {
     assert.equal(url.origin,'https://hodamofodor.goatcounter.com');
     assert.equal(url.pathname,'/count');
     assert.equal(headers.referer,undefined);
     assert.equal(headers.cookie,undefined);
     assert.equal(headers.origin,'https://arnoldjung.github.io');
-    assert.deepEqual([...url.searchParams.keys()],url.searchParams.get('p').startsWith('/') ? ['p','rnd'] : ['p','e','rnd']);
+    assert.deepEqual([...url.searchParams.keys()],i >= beforePrivacy ? ['p'] :
+      url.searchParams.get('p').startsWith('/') ? ['p','rnd'] : ['p','e','rnd']);
   }
   console.log('Desktop draw, signed round, clipboard, mobile replay and legacy links passed.');
 } finally { await browser.close(); }

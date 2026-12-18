@@ -3,8 +3,7 @@ const site = document.querySelector('meta[name="goatcounter-site"]')?.content.tr
 const configured = /^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/.test(site);
 const host = 'https://' + site + '.goatcounter.com';
 const live = configured && location.origin === 'https://arnoldjung.github.io';
-const tracking = live && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
-if (live && !tracking) console.debug('GoatCounter skipped due to browser privacy settings.');
+const pageViewsOnly = navigator.globalPrivacyControl || navigator.doNotTrack === '1';
 const events = new Set(['draw-completed', 'draw-replayed', 'link-copied']);
 
 async function hash(input) {
@@ -16,7 +15,7 @@ function send(path, event = false) {
   const endpoint = new URL(host + '/count');
   endpoint.searchParams.set('p', path);
   if (event) endpoint.searchParams.set('e', '1');
-  endpoint.searchParams.set('rnd', String(Date.now()));
+  if (!pageViewsOnly) endpoint.searchParams.set('rnd', String(Date.now()));
   // GoatCounter returns 202 for excluded IPs. A 200 can still be filtered as a bot.
   fetch(endpoint, {
     mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', keepalive:true
@@ -29,7 +28,11 @@ function send(path, event = false) {
 }
 
 export async function count(label, source) {
-  if (!tracking) return;
+  if (!live) return;
+  if (pageViewsOnly) {
+    if (label === '/picker' || label === '/receipt') send(label);
+    return;
+  }
   if (events.has(label)) return send(label,true);
   if (label === '/picker') return send(label);
   if (label === '/receipt' && source) {
@@ -61,7 +64,7 @@ export async function receiptStats(scores, opened) {
   const revision = ++visibleReceipt;
   const output = document.getElementById('receiptVisitors');
   output.hidden = true;
-  if (!tracking) return;
+  if (!live || pageViewsOnly) return;
   const path = 'result-' + await hash('no-reroll:receipt:v1:' + scores.map(s=>s.hash).join(''));
   if (opened) send(path,true);
   const total = await visitors(path);

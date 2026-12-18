@@ -30,7 +30,9 @@ Set the public GoatCounter site code in the `goatcounter-site` meta tag in index
 
 Only the production GitHub Pages origin sends counts. The picker and receipt use fixed paths. Opening a receipt records two additional events, one for the hashed source and one for the hashed ranking. This keeps separate draws on the same post distinct. Draw completions, replays and successful link copies have separate events. The public table shows visitors by activity for the last 30 calendar days (UTC) and all time. Repeated actions by the same visitor may count once.
 
-Analytics requests omit the receipt link, participant list, referrer and raw source. Someone who knows a post address can compute its hash. The browser still contacts GoatCounter directly, so the service sees normal network metadata. Do Not Track and Global Privacy Control disable counting.
+Analytics requests omit the receipt link, participant list, referrer and raw source. Someone who knows a post address can compute its hash. With Do Not Track or Global Privacy Control enabled, the app sends only a generic `/picker` or `/receipt` page view and skips all events and per-receipt lookups.
+
+GoatCounter still receives normal network metadata. Its [Sessions setting](https://www.goatcounter.com/help/sessions) applies to the whole site. Turn it off under Settings → Data collection to count page views without grouping visitors by IP address and browser. With sessions off, repeat views count separately.
 
 ## Development
 
