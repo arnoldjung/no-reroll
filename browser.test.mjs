@@ -16,6 +16,7 @@ try {
   const start = 1692803367000 + 1000011 * 3000;
   let requests = 0;
   const files = new Map([['','text/html'],['style.css','text/css'],['app.mjs','text/javascript'],['draw.mjs','text/javascript']]);
+  files.set('favicon.svg','image/svg+xml');
   await context.route('**/*', async route=>{
     const url = new URL(route.request().url());
     if (url.hostname.endsWith('.goatcounter.com')) {
@@ -235,6 +236,8 @@ try {
   assert.equal(metrics.length,0);
   stats.length = 0;
   await page.goto(production+'?sensitive=example');
+  assert.equal(await page.locator('link[rel="icon"]').evaluate(link=>link.href),production+'favicon.svg');
+  await page.locator('.brand img').evaluate(img=>img.decode());
   await page.fill('#url','https://example.org/private-post');
   await page.fill('#names','Jane\nSam');
   await page.click('#form button.primary');

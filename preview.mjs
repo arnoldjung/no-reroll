@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 
 const types = new Map([['index.html','text/html'],['style.css','text/css'],['app.mjs','text/javascript'],['draw.mjs','text/javascript']]);
+types.set('favicon.svg','image/svg+xml');
 createServer(async (request,response)=>{
   const file = request.url.slice(1).split('?')[0] || 'index.html';
   if (!types.has(file)) return response.writeHead(404).end();
